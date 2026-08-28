@@ -317,6 +317,37 @@
     font-size:14px;
   }
 
+  .lunch-toggle{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    background:rgba(243,237,216,0.1);
+    border:1px solid rgba(243,237,216,0.35);
+    border-radius:999px;
+    padding:6px 14px 6px 6px;
+    color:var(--chalk);
+    font-size:12px;
+    font-weight:600;
+  }
+  .lunch-toggle-track{
+    width:34px;height:20px;
+    border-radius:999px;
+    background:rgba(243,237,216,0.25);
+    position:relative;
+    flex-shrink:0;
+    transition:background .15s ease;
+  }
+  .lunch-toggle-knob{
+    position:absolute;
+    top:2px;left:2px;
+    width:16px;height:16px;
+    border-radius:50%;
+    background:var(--chalk);
+    transition:transform .15s ease;
+  }
+  .lunch-toggle.on .lunch-toggle-track{background:var(--mostaza);}
+  .lunch-toggle.on .lunch-toggle-knob{transform:translateX(14px);}
+
   /* ---------- Recipe panel ---------- */
   .recipe-toggle{
     background:none;
@@ -429,6 +460,39 @@
   .effort-btn.active[data-level="2"]{background:var(--mostaza);color:var(--pizarra-2);}
 
   .meal-block{margin-bottom:16px;}
+  .dish-entry{
+    padding:10px 0;
+    border-top:1px dashed var(--paper-edge);
+  }
+  .dish-entry:first-of-type{border-top:none;padding-top:0;}
+  .dish-entry-actions{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    flex-wrap:wrap;
+    margin-top:6px;
+  }
+  .remove-dish-btn{
+    background:none;
+    border:none;
+    font-size:12px;
+    color:var(--tomate-dark);
+    padding:2px 0;
+  }
+  .add-dish-btn{
+    display:block;
+    width:100%;
+    text-align:center;
+    background:var(--paper);
+    border:1px dashed var(--paper-edge);
+    border-radius:8px;
+    color:var(--ink-soft);
+    font-size:12.5px;
+    font-weight:600;
+    padding:8px;
+    margin-top:6px;
+  }
+  .add-dish-btn:hover{background:var(--paper-edge);color:var(--ink);}
   .copy-day-row{
     margin-top:14px;
     padding-top:12px;
@@ -709,6 +773,64 @@
     padding-top:16px;
     border-top:2px dashed var(--paper-edge);
   }
+  .family-box{
+    background:var(--paper);
+    border:1px solid var(--paper-edge);
+    border-radius:10px;
+    padding:12px 14px;
+    margin-bottom:14px;
+  }
+  .family-add-row{
+    display:flex;
+    gap:8px;
+    margin-bottom:8px;
+  }
+  .family-add-row .form-input{flex:1;}
+  .family-members-list{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+  }
+  .family-member-chip{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    background:var(--paper-card);
+    border:1px solid var(--paper-edge);
+    border-radius:999px;
+    padding:5px 6px 5px 12px;
+    font-size:12.5px;
+    font-weight:600;
+    color:var(--ink);
+  }
+  .family-member-chip button{
+    background:none;
+    border:none;
+    color:var(--tomate-dark);
+    font-size:13px;
+    line-height:1;
+    padding:2px;
+  }
+  .member-like-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin-top:8px;
+  }
+  .member-like-btn{
+    font-size:11.5px;
+    font-weight:600;
+    padding:4px 10px;
+    border-radius:999px;
+    border:1px solid var(--paper-edge);
+    background:var(--paper);
+    color:var(--ink-soft);
+  }
+  .member-like-btn.active{
+    background:var(--tomate);
+    border-color:var(--tomate);
+    color:#fff;
+  }
   .internet-hint{
     font-size:12.5px;
     color:var(--ink-soft);
@@ -781,6 +903,10 @@
         <span class="servings-value" id="servingsValue">4</span>
         <button class="servings-btn" id="servingsUp" aria-label="Más porciones">+</button>
       </div>
+      <button type="button" class="lunch-toggle" id="lunchToggle">
+        <span class="lunch-toggle-track"><span class="lunch-toggle-knob"></span></span>
+        <span id="lunchToggleLabel">Almuerzos visibles</span>
+      </button>
     </div>
   </div>
 </header>
@@ -831,6 +957,16 @@
       <button class="close-btn" id="closeSearch">✕</button>
     </div>
     <p class="sheet-sub">Buscá entre los platos principales y las guarniciones.</p>
+
+    <div class="family-box">
+      <p class="internet-hint" style="margin-bottom:8px;">👪 Familia — agregá a cada integrante y después marcá sus platos preferidos en cada receta.</p>
+      <div class="family-add-row">
+        <input type="text" id="familyNameInput" class="form-input" placeholder="Nombre, ej: Juan">
+        <button type="button" class="add-ing-btn" id="addFamilyMemberBtn">+ Agregar</button>
+      </div>
+      <div id="familyMembersList" class="family-members-list"></div>
+    </div>
+
     <input type="text" id="searchInput" class="search-input" placeholder="Ej: pollo, ensalada, lentejas…">
     <div class="search-filter-row">
       <button class="filter-chip active" data-searchfilter="all">Todas</button>
@@ -839,6 +975,7 @@
       <button class="filter-chip" data-searchfilter="almacen">Almacén</button>
       <button class="filter-chip" id="favOnlyChip">⭐ Favoritas</button>
     </div>
+    <div id="memberFilterRow" class="search-filter-row"></div>
     <div id="searchResults"></div>
     <div class="internet-search-box">
       <p class="internet-hint">¿No está en tus recetas? Buscala donde quieras y pegala acá — el formulario separa los ingredientes solo.</p>
@@ -1095,22 +1232,44 @@ if('serviceWorker' in navigator){
     DAYS.forEach(d=>{
       days[d.key] = {
         effort: 2,
-        almuerzo: {mainId:null, sides:[]},
-        cena: {mainId:null, sides:[]}
+        almuerzo: { dishes: [{mainId:null, sides:[]}] },
+        cena: { dishes: [{mainId:null, sides:[]}] }
       };
     });
-    return {days, shopChecked:{}, servings: BASE_SERVINGS, favorites:[]};
+    return {days, shopChecked:{}, servings: BASE_SERVINGS, favorites:[], showLunch:true, familyMembers:[], memberLikes:{}};
+  }
+
+  // convierte una comida guardada con el formato viejo ({mainId, sides}) al nuevo ({dishes:[...]})
+  function migrateMealState(raw){
+    if(raw && Array.isArray(raw.dishes)){
+      return { dishes: raw.dishes.map(d=>({ mainId: d.mainId || null, sides: Array.isArray(d.sides) ? d.sides : [] })) };
+    }
+    if(raw && (raw.mainId !== undefined || raw.sides !== undefined)){
+      return { dishes: [{ mainId: raw.mainId || null, sides: Array.isArray(raw.sides) ? raw.sides : [] }] };
+    }
+    return { dishes: [{mainId:null, sides:[]}] };
   }
 
   let state = emptyState();
   let filters = { sector: 'all', effort: 'all' };
-  let openRecipes = new Set(); // tracks which meal recipe panels are expanded (day|meal)
+  let openRecipes = new Set(); // tracks which meal recipe panels are expanded (day|meal|dishIdx)
 
   function isFavorite(id){ return state.favorites && state.favorites.includes(id); }
   function toggleFavorite(id){
     if(!state.favorites) state.favorites = [];
     const idx = state.favorites.indexOf(id);
     if(idx===-1) state.favorites.push(id); else state.favorites.splice(idx,1);
+    saveState();
+  }
+
+  function memberLikesDish(memberId, dishId){
+    return !!(state.memberLikes[memberId] && state.memberLikes[memberId].includes(dishId));
+  }
+  function toggleMemberLike(memberId, dishId){
+    if(!state.memberLikes[memberId]) state.memberLikes[memberId] = [];
+    const arr = state.memberLikes[memberId];
+    const idx = arr.indexOf(dishId);
+    if(idx===-1) arr.push(dishId); else arr.splice(idx,1);
     saveState();
   }
 
@@ -1123,12 +1282,18 @@ if('serviceWorker' in navigator){
         const fresh = emptyState();
         DAYS.forEach(d=>{
           if(parsed.days && parsed.days[d.key]){
-            fresh.days[d.key] = Object.assign(fresh.days[d.key], parsed.days[d.key]);
+            const savedDay = parsed.days[d.key];
+            fresh.days[d.key].effort = savedDay.effort || 2;
+            fresh.days[d.key].almuerzo = migrateMealState(savedDay.almuerzo);
+            fresh.days[d.key].cena = migrateMealState(savedDay.cena);
           }
         });
         fresh.shopChecked = parsed.shopChecked || {};
         fresh.servings = parsed.servings || BASE_SERVINGS;
         fresh.favorites = Array.isArray(parsed.favorites) ? parsed.favorites : [];
+        fresh.showLunch = parsed.showLunch === undefined ? true : !!parsed.showLunch;
+        fresh.familyMembers = Array.isArray(parsed.familyMembers) ? parsed.familyMembers : [];
+        fresh.memberLikes = parsed.memberLikes && typeof parsed.memberLikes==='object' ? parsed.memberLikes : {};
         state = fresh;
       }
     }catch(err){
@@ -1235,35 +1400,50 @@ if('serviceWorker' in navigator){
 
   function renderDays(){
     const grid = document.getElementById('daysGrid');
+    const visibleMeals = state.showLunch ? MEALS : MEALS.filter(m=>m.key!=='almuerzo');
+
     grid.innerHTML = DAYS.map(day=>{
       const dayState = state.days[day.key];
-      const mealsHtml = MEALS.map(meal=>{
+      const mealsHtml = visibleMeals.map(meal=>{
         const mealState = dayState[meal.key];
-        const main = mealState.mainId ? getMain(mealState.mainId) : null;
-        const tag = main ? `<span class="sector-tag ${SECTORS[main.sector].class}">${SECTORS[main.sector].label}</span>` : '';
-        const chips = allSides().slice().sort(byFavoriteFirst).map(side=>{
-          const isSel = mealState.sides.includes(side.id);
-          const sectorHidden = filters.sector!=='all' && filters.sector!==side.sector && !isSel;
-          const star = isFavorite(side.id) ? '⭐ ' : '';
-          return `<button type="button" class="chip${isSel?' selected':''}${sectorHidden?' hidden-by-filter':''}" data-day="${day.key}" data-meal="${meal.key}" data-side="${side.id}">${star}${side.name}</button>`;
+        const dishesHtml = mealState.dishes.map((dishEntry, idx)=>{
+          const main = dishEntry.mainId ? getMain(dishEntry.mainId) : null;
+          const tag = main ? `<span class="sector-tag ${SECTORS[main.sector].class}">${SECTORS[main.sector].label}</span>` : '';
+          const chips = allSides().slice().sort(byFavoriteFirst).map(side=>{
+            const isSel = dishEntry.sides.includes(side.id);
+            const sectorHidden = filters.sector!=='all' && filters.sector!==side.sector && !isSel;
+            const star = isFavorite(side.id) ? '⭐ ' : '';
+            return `<button type="button" class="chip${isSel?' selected':''}${sectorHidden?' hidden-by-filter':''}" data-day="${day.key}" data-meal="${meal.key}" data-idx="${idx}" data-side="${side.id}">${star}${side.name}</button>`;
+          }).join('');
+          const recipeKey = day.key+'|'+meal.key+'|'+idx;
+          const isOpen = openRecipes.has(recipeKey);
+          const recipeToggle = main ? `<button type="button" class="recipe-toggle" data-recipekey="${recipeKey}">${isOpen?'Ocultar receta':'Ver receta'}</button>` : '';
+          const recipePanel = main ? renderRecipePanel(main, dishEntry.sides, isOpen, recipeKey) : '';
+          const removeBtn = mealState.dishes.length>1 ? `<button type="button" class="remove-dish-btn" data-day="${day.key}" data-meal="${meal.key}" data-idx="${idx}" title="Quitar este plato">✕ quitar plato</button>` : '';
+          return `
+            <div class="dish-entry">
+              <div class="meal-main-row">
+                ${tag}
+                <select class="dish-select" data-day="${day.key}" data-meal="${meal.key}" data-idx="${idx}">
+                  ${buildDishOptions(dishEntry.mainId)}
+                </select>
+              </div>
+              <p class="sides-label">Guarniciones (elegí una o combiná varias):</p>
+              <div class="chips">${chips}</div>
+              <div class="dish-entry-actions">
+                ${recipeToggle}
+                ${removeBtn}
+              </div>
+              ${recipePanel}
+            </div>
+          `;
         }).join('');
-        const recipeKey = day.key+'|'+meal.key;
-        const isOpen = openRecipes.has(recipeKey);
-        const recipeToggle = main ? `<button type="button" class="recipe-toggle" data-recipekey="${recipeKey}">${isOpen?'Ocultar receta':'Ver receta'}</button>` : '';
-        const recipePanel = main ? renderRecipePanel(main, mealState.sides, isOpen, recipeKey) : '';
+
         return `
           <div class="meal-block">
             <p class="meal-label">${meal.label}</p>
-            <div class="meal-main-row">
-              ${tag}
-              <select class="dish-select" data-day="${day.key}" data-meal="${meal.key}">
-                ${buildDishOptions(mealState.mainId)}
-              </select>
-            </div>
-            <p class="sides-label">Guarniciones (elegí una o combiná varias):</p>
-            <div class="chips">${chips}</div>
-            ${recipeToggle}
-            ${recipePanel}
+            ${dishesHtml}
+            <button type="button" class="add-dish-btn" data-day="${day.key}" data-meal="${meal.key}">+ Agregar otro plato (ej: para quien come distinto)</button>
           </div>
         `;
       }).join('');
@@ -1318,18 +1498,35 @@ if('serviceWorker' in navigator){
     });
     grid.querySelectorAll('select.dish-select').forEach(sel=>{
       sel.addEventListener('change', e=>{
-        const {day, meal} = e.target.dataset;
-        state.days[day][meal].mainId = e.target.value || null;
+        const {day, meal, idx} = e.target.dataset;
+        state.days[day][meal].dishes[Number(idx)].mainId = e.target.value || null;
         saveState();
         renderShopCount();
       });
     });
     grid.querySelectorAll('.chip').forEach(chip=>{
       chip.addEventListener('click', e=>{
-        const {day, meal, side} = e.target.dataset;
-        const arr = state.days[day][meal].sides;
-        const idx = arr.indexOf(side);
-        if(idx===-1) arr.push(side); else arr.splice(idx,1);
+        const {day, meal, idx, side} = e.target.dataset;
+        const arr = state.days[day][meal].dishes[Number(idx)].sides;
+        const sidx = arr.indexOf(side);
+        if(sidx===-1) arr.push(side); else arr.splice(sidx,1);
+        saveState();
+        renderDays();
+        renderShopCount();
+      });
+    });
+    grid.querySelectorAll('.add-dish-btn').forEach(btn=>{
+      btn.addEventListener('click', e=>{
+        const {day, meal} = e.target.dataset;
+        state.days[day][meal].dishes.push({mainId:null, sides:[]});
+        saveState();
+        renderDays();
+      });
+    });
+    grid.querySelectorAll('.remove-dish-btn').forEach(btn=>{
+      btn.addEventListener('click', e=>{
+        const {day, meal, idx} = e.target.dataset;
+        state.days[day][meal].dishes.splice(Number(idx),1);
         saveState();
         renderDays();
         renderShopCount();
@@ -1364,10 +1561,13 @@ if('serviceWorker' in navigator){
     }
 
     DAYS.forEach(day=>{
-      MEALS.forEach(meal=>{
+      const mealsToCount = state.showLunch ? MEALS : MEALS.filter(m=>m.key!=='almuerzo');
+      mealsToCount.forEach(meal=>{
         const mealState = state.days[day.key][meal.key];
-        if(mealState.mainId) addDish(getMain(mealState.mainId));
-        mealState.sides.forEach(sid=>addDish(getSide(sid)));
+        mealState.dishes.forEach(dishEntry=>{
+          if(dishEntry.mainId) addDish(getMain(dishEntry.mainId));
+          dishEntry.sides.forEach(sid=>addDish(getSide(sid)));
+        });
       });
     });
     return items;
@@ -1469,6 +1669,7 @@ if('serviceWorker' in navigator){
   let searchQuery = '';
   let searchSector = 'all';
   let searchFavOnly = false;
+  let searchMemberFilter = null;
   let searchOpenRecipes = new Set();
 
   function isCustomDish(id){ return typeof id==='string' && id.startsWith('c'); }
@@ -1478,18 +1679,60 @@ if('serviceWorker' in navigator){
     return null;
   }
 
+  function renderFamilyMembersList(){
+    const list = document.getElementById('familyMembersList');
+    if(!list) return;
+    if(state.familyMembers.length===0){
+      list.innerHTML = `<p class="search-empty" style="padding:0;">Todavía no agregaste a nadie.</p>`;
+      return;
+    }
+    list.innerHTML = state.familyMembers.map(m=>`
+      <span class="family-member-chip">${m.name}<button type="button" data-removemember="${m.id}" title="Quitar">✕</button></span>
+    `).join('');
+    list.querySelectorAll('[data-removemember]').forEach(btn=>{
+      btn.addEventListener('click', e=>{
+        const id = e.currentTarget.dataset.removemember;
+        if(!confirm('¿Quitar a esta persona? También se borran sus platos preferidos marcados.')) return;
+        state.familyMembers = state.familyMembers.filter(m=>m.id!==id);
+        delete state.memberLikes[id];
+        if(searchMemberFilter===id) searchMemberFilter = null;
+        saveState();
+        renderSearchResults();
+      });
+    });
+  }
+
+  function renderMemberFilterRow(){
+    const row = document.getElementById('memberFilterRow');
+    if(!row) return;
+    if(state.familyMembers.length===0){ row.innerHTML=''; return; }
+    row.innerHTML = state.familyMembers.map(m=>
+      `<button type="button" class="filter-chip${searchMemberFilter===m.id?' active':''}" data-memberfilter="${m.id}">👤 ${m.name}</button>`
+    ).join('');
+    row.querySelectorAll('[data-memberfilter]').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const id = btn.dataset.memberfilter;
+        searchMemberFilter = searchMemberFilter===id ? null : id;
+        renderSearchResults();
+      });
+    });
+  }
+
   function renderSearchResults(){
+    renderFamilyMembersList();
+    renderMemberFilterRow();
     const q = normalize(searchQuery);
     const results = getAllDishes().filter(d=>{
       const sectorOk = searchSector==='all' || d.sector===searchSector;
       const queryOk = q==='' || normalize(d.name).includes(q);
       const favOk = !searchFavOnly || isFavorite(d.id);
-      return sectorOk && queryOk && favOk;
+      const memberOk = !searchMemberFilter || memberLikesDish(searchMemberFilter, d.id);
+      return sectorOk && queryOk && favOk && memberOk;
     }).sort(byFavoriteFirst);
     const container = document.getElementById('searchResults');
 
     if(results.length===0){
-      const msg = searchFavOnly ? 'Todavía no marcaste ninguna receta como favorita.' : 'No encontré recetas con esa búsqueda.';
+      const msg = searchFavOnly ? 'Todavía no marcaste ninguna receta como favorita.' : (searchMemberFilter ? 'Todavía no hay platos marcados para esta persona.' : 'No encontré recetas con esa búsqueda.');
       container.innerHTML = `<p class="search-empty">${msg}</p>`;
       return;
     }
@@ -1502,6 +1745,13 @@ if('serviceWorker' in navigator){
       const editDelete = custom ? `
           <button type="button" class="recipe-toggle" data-editdish="${dish.id}">✏️ Editar</button>
           <button type="button" class="recipe-toggle" style="color:var(--tomate-dark)" data-deletedish="${dish.id}">🗑️ Borrar</button>` : '';
+      const memberRow = state.familyMembers.length ? `
+          <div class="member-like-row">
+            ${state.familyMembers.map(m=>{
+              const liked = memberLikesDish(m.id, dish.id);
+              return `<button type="button" class="member-like-btn${liked?' active':''}" data-memberlike="${m.id}" data-dishid="${dish.id}">${liked?'❤️':'🤍'} ${m.name}</button>`;
+            }).join('')}
+          </div>` : '';
       return `
         <div class="search-result-card">
           <div class="search-result-head">
@@ -1512,6 +1762,7 @@ if('serviceWorker' in navigator){
           </div>
           <button type="button" class="recipe-toggle" data-searchrecipe="${dish.id}">${isOpen?'Ocultar receta':'Ver receta'}</button>
           ${editDelete}
+          ${memberRow}
           <div class="recipe-panel${isOpen?' open':''}">
             ${isOpen ? renderDishRecipeBlocks([dish]) : ''}
           </div>
@@ -1519,6 +1770,12 @@ if('serviceWorker' in navigator){
       `;
     }).join('');
 
+    container.querySelectorAll('[data-memberlike]').forEach(btn=>{
+      btn.addEventListener('click', e=>{
+        toggleMemberLike(e.currentTarget.dataset.memberlike, e.currentTarget.dataset.dishid);
+        renderSearchResults();
+      });
+    });
     container.querySelectorAll('[data-searchrecipe]').forEach(btn=>{
       btn.addEventListener('click', e=>{
         const id = e.target.dataset.searchrecipe;
@@ -1572,9 +1829,11 @@ if('serviceWorker' in navigator){
     DAYS.forEach(day=>{
       MEALS.forEach(meal=>{
         const mealState = state.days[day.key][meal.key];
-        if(mealState.mainId===id){ mealState.mainId = null; touched = true; }
-        const idx = mealState.sides.indexOf(id);
-        if(idx!==-1){ mealState.sides.splice(idx,1); touched = true; }
+        mealState.dishes.forEach(dishEntry=>{
+          if(dishEntry.mainId===id){ dishEntry.mainId = null; touched = true; }
+          const idx = dishEntry.sides.indexOf(id);
+          if(idx!==-1){ dishEntry.sides.splice(idx,1); touched = true; }
+        });
       });
     });
     if(state.favorites){
@@ -1590,11 +1849,26 @@ if('serviceWorker' in navigator){
     renderDays();
     renderShopCount();
     updateServingsUI();
+    updateLunchToggleUI();
   }
 
   function updateServingsUI(){
     document.getElementById('servingsValue').textContent = state.servings || BASE_SERVINGS;
   }
+
+  function updateLunchToggleUI(){
+    const btn = document.getElementById('lunchToggle');
+    btn.classList.toggle('on', state.showLunch);
+    document.getElementById('lunchToggleLabel').textContent = state.showLunch ? 'Almuerzos visibles' : 'Solo cenas';
+  }
+
+  document.getElementById('lunchToggle').addEventListener('click', ()=>{
+    state.showLunch = !state.showLunch;
+    updateLunchToggleUI();
+    saveState();
+    renderDays();
+    renderShopCount();
+  });
 
   document.getElementById('servingsUp').addEventListener('click', ()=>{
     state.servings = Math.min(20, (state.servings||BASE_SERVINGS) + 1);
@@ -1644,6 +1918,20 @@ if('serviceWorker' in navigator){
     searchFavOnly = !searchFavOnly;
     e.currentTarget.classList.toggle('active', searchFavOnly);
     renderSearchResults();
+  });
+
+  function addFamilyMember(){
+    const input = document.getElementById('familyNameInput');
+    const name = input.value.trim();
+    if(!name) return;
+    state.familyMembers.push({ id: 'p' + Date.now(), name });
+    saveState();
+    input.value = '';
+    renderSearchResults();
+  }
+  document.getElementById('addFamilyMemberBtn').addEventListener('click', addFamilyMember);
+  document.getElementById('familyNameInput').addEventListener('keydown', e=>{
+    if(e.key==='Enter'){ e.preventDefault(); addFamilyMember(); }
   });
 
   // ---------- Manual recipe form ----------
@@ -1924,3 +2212,4 @@ if('serviceWorker' in navigator){
 </script>
 </body>
 </html>
+
