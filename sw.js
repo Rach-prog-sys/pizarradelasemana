@@ -2,7 +2,7 @@
 // y no falle si por un instante no hay señal. Los datos (menú, recetas)
 // siempre se piden en vivo al Google Sheet, nunca se guardan acá.
 
-const CACHE_NAME = 'pizarra-semana-v1';
+const CACHE_NAME = 'pizarra-semana-v2';
 const SHELL_FILES = ['./index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
