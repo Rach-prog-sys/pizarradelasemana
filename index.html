@@ -317,36 +317,26 @@
     font-size:14px;
   }
 
-  .lunch-toggle{
-    display:inline-flex;
-    align-items:center;
-    gap:8px;
-    background:rgba(243,237,216,0.1);
-    border:1px solid rgba(243,237,216,0.35);
-    border-radius:999px;
-    padding:6px 14px 6px 6px;
-    color:var(--chalk);
+  .meal-toggle-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin-bottom:12px;
+  }
+  .meal-toggle-chip{
     font-size:12px;
     font-weight:600;
-  }
-  .lunch-toggle-track{
-    width:34px;height:20px;
+    padding:6px 11px;
     border-radius:999px;
-    background:rgba(243,237,216,0.25);
-    position:relative;
-    flex-shrink:0;
-    transition:background .15s ease;
+    border:1px solid var(--paper-edge);
+    background:var(--paper);
+    color:var(--ink-soft);
   }
-  .lunch-toggle-knob{
-    position:absolute;
-    top:2px;left:2px;
-    width:16px;height:16px;
-    border-radius:50%;
-    background:var(--chalk);
-    transition:transform .15s ease;
+  .meal-toggle-chip.active{
+    background:var(--verde);
+    border-color:var(--verde);
+    color:#fff;
   }
-  .lunch-toggle.on .lunch-toggle-track{background:var(--mostaza);}
-  .lunch-toggle.on .lunch-toggle-knob{transform:translateX(14px);}
 
   /* ---------- Recipe panel ---------- */
   .recipe-toggle{
@@ -493,6 +483,62 @@
     margin-top:6px;
   }
   .add-dish-btn:hover{background:var(--paper-edge);color:var(--ink);}
+
+  .dish-servings-row{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    margin:6px 0 10px;
+    flex-wrap:wrap;
+  }
+  .dish-servings-label{
+    font-size:12px;
+    color:var(--ink-soft);
+  }
+  .dish-servings-value{
+    min-width:14px;
+    text-align:center;
+    font-weight:700;
+    font-size:13px;
+    color:var(--ink);
+  }
+  .reset-servings-btn{
+    background:none;
+    border:none;
+    font-size:11px;
+    color:var(--verde-dark);
+    text-decoration:underline;
+    text-decoration-style:dotted;
+    padding:0;
+    margin-left:4px;
+  }
+
+  .side-select-list{margin-bottom:4px;}
+  .side-select-row{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    margin-bottom:6px;
+  }
+  .side-select{
+    flex:1;
+    font-family:'Inter',sans-serif;
+    font-size:13.5px;
+    padding:7px 9px;
+    border-radius:8px;
+    border:1px solid var(--paper-edge);
+    background:var(--paper);
+    color:var(--ink);
+  }
+  .add-side-btn{
+    font-size:12px;
+    font-weight:600;
+    color:var(--verde-dark);
+    background:none;
+    border:none;
+    padding:2px 0 8px;
+  }
+
   .copy-day-row{
     margin-top:14px;
     padding-top:12px;
@@ -898,15 +944,11 @@
     </div>
     <div class="header-actions" style="margin-top:10px;">
       <div class="servings-control">
-        <span class="servings-label">Porciones</span>
+        <span class="servings-label">Porciones por defecto</span>
         <button class="servings-btn" id="servingsDown" aria-label="Menos porciones">−</button>
         <span class="servings-value" id="servingsValue">4</span>
         <button class="servings-btn" id="servingsUp" aria-label="Más porciones">+</button>
       </div>
-      <button type="button" class="lunch-toggle" id="lunchToggle">
-        <span class="lunch-toggle-track"><span class="lunch-toggle-knob"></span></span>
-        <span id="lunchToggleLabel">Almuerzos visibles</span>
-      </button>
     </div>
   </div>
 </header>
@@ -1220,8 +1262,10 @@ if('serviceWorker' in navigator){
     {key:'domingo', label:'Domingo'},
   ];
   const MEALS = [
-    {key:'almuerzo', label:'Almuerzo'},
-    {key:'cena', label:'Cena'}
+    {key:'desayuno', label:'Desayuno', icon:'🍳'},
+    {key:'almuerzo', label:'Almuerzo', icon:'🥗'},
+    {key:'merienda', label:'Merienda', icon:'🍪'},
+    {key:'cena', label:'Cena', icon:'🍽️'}
   ];
 
   // ---------- State ----------
@@ -1230,29 +1274,28 @@ if('serviceWorker' in navigator){
   function emptyState(){
     const days = {};
     DAYS.forEach(d=>{
-      days[d.key] = {
-        effort: 2,
-        almuerzo: { dishes: [{mainId:null, sides:[]}] },
-        cena: { dishes: [{mainId:null, sides:[]}] }
-      };
+      const dayObj = { effort: 2, activeMeals: { desayuno:false, almuerzo:false, merienda:false, cena:true } };
+      MEALS.forEach(m=>{ dayObj[m.key] = { dishes: [{mainId:null, sides:[], servings:null}] }; });
+      days[d.key] = dayObj;
     });
-    return {days, shopChecked:{}, servings: BASE_SERVINGS, favorites:[], showLunch:true, familyMembers:[], memberLikes:{}};
+    return {days, shopChecked:{}, servings: BASE_SERVINGS, favorites:[], familyMembers:[], memberLikes:{}};
   }
 
   // convierte una comida guardada con el formato viejo ({mainId, sides}) al nuevo ({dishes:[...]})
   function migrateMealState(raw){
     if(raw && Array.isArray(raw.dishes)){
-      return { dishes: raw.dishes.map(d=>({ mainId: d.mainId || null, sides: Array.isArray(d.sides) ? d.sides : [] })) };
+      return { dishes: raw.dishes.map(d=>({ mainId: d.mainId || null, sides: Array.isArray(d.sides) ? d.sides : [], servings: d.servings || null })) };
     }
     if(raw && (raw.mainId !== undefined || raw.sides !== undefined)){
-      return { dishes: [{ mainId: raw.mainId || null, sides: Array.isArray(raw.sides) ? raw.sides : [] }] };
+      return { dishes: [{ mainId: raw.mainId || null, sides: Array.isArray(raw.sides) ? raw.sides : [], servings: null }] };
     }
-    return { dishes: [{mainId:null, sides:[]}] };
+    return { dishes: [{mainId:null, sides:[], servings:null}] };
   }
 
   let state = emptyState();
   let filters = { sector: 'all', effort: 'all' };
   let openRecipes = new Set(); // tracks which meal recipe panels are expanded (day|meal|dishIdx)
+  let extraSideSlots = {}; // filas de guarnición en blanco que se muestran temporalmente (day|meal|dishIdx -> cantidad)
 
   function isFavorite(id){ return state.favorites && state.favorites.includes(id); }
   function toggleFavorite(id){
@@ -1278,20 +1321,27 @@ if('serviceWorker' in navigator){
       const res = await storage.get(STORAGE_KEY);
       if(res && res.value){
         const parsed = JSON.parse(res.value);
-        // merge with default shape in case of future new days/fields
+        // merge with default shape in caso de días/campos nuevos
         const fresh = emptyState();
         DAYS.forEach(d=>{
           if(parsed.days && parsed.days[d.key]){
             const savedDay = parsed.days[d.key];
             fresh.days[d.key].effort = savedDay.effort || 2;
-            fresh.days[d.key].almuerzo = migrateMealState(savedDay.almuerzo);
-            fresh.days[d.key].cena = migrateMealState(savedDay.cena);
+            MEALS.forEach(m=>{
+              fresh.days[d.key][m.key] = migrateMealState(savedDay[m.key]);
+            });
+            if(savedDay.activeMeals && typeof savedDay.activeMeals==='object'){
+              fresh.days[d.key].activeMeals = Object.assign(fresh.days[d.key].activeMeals, savedDay.activeMeals);
+            } else {
+              // datos viejos sin activeMeals: heredar del interruptor global que existía antes
+              fresh.days[d.key].activeMeals.almuerzo = parsed.showLunch === undefined ? true : !!parsed.showLunch;
+              fresh.days[d.key].activeMeals.cena = true;
+            }
           }
         });
         fresh.shopChecked = parsed.shopChecked || {};
         fresh.servings = parsed.servings || BASE_SERVINGS;
         fresh.favorites = Array.isArray(parsed.favorites) ? parsed.favorites : [];
-        fresh.showLunch = parsed.showLunch === undefined ? true : !!parsed.showLunch;
         fresh.familyMembers = Array.isArray(parsed.familyMembers) ? parsed.familyMembers : [];
         fresh.memberLikes = parsed.memberLikes && typeof parsed.memberLikes==='object' ? parsed.memberLikes : {};
         state = fresh;
@@ -1368,8 +1418,37 @@ if('serviceWorker' in navigator){
     return placeholder + (groups || customGroup ? groups + customGroup : `<option value="" disabled>No hay platos con este filtro</option>`);
   }
 
-  function renderDishRecipeBlocks(dishes){
-    const servings = state.servings || BASE_SERVINGS;
+  function buildSideOptions(selectedId){
+    const bySector = [['verduleria','Verdulería'],['almacen','Almacén'],['carniceria','Carnicería']];
+    const groups = bySector.map(([sectorKey,label])=>{
+      const opts = SIDES.filter(s=>{
+        if(s.id===selectedId) return true;
+        return filters.sector==='all' || filters.sector===s.sector;
+      }).filter(s=>s.sector===sectorKey).sort(byFavoriteFirst).map(s=>{
+        const sel = s.id===selectedId ? ' selected' : '';
+        const star = isFavorite(s.id) ? '⭐ ' : '';
+        return `<option value="${s.id}"${sel}>${star}${s.name}</option>`;
+      }).join('');
+      if(!opts) return '';
+      return `<optgroup label="${label}">${opts}</optgroup>`;
+    }).join('');
+
+    const customOpts = customSides.filter(s=>{
+      if(s.id===selectedId) return true;
+      return filters.sector==='all' || filters.sector===s.sector;
+    }).sort(byFavoriteFirst).map(s=>{
+      const sel = s.id===selectedId ? ' selected' : '';
+      const star = isFavorite(s.id) ? '⭐ ' : '';
+      return `<option value="${s.id}"${sel}>${star}${s.name}</option>`;
+    }).join('');
+    const customGroup = customOpts ? `<optgroup label="🌐 Mis recetas">${customOpts}</optgroup>` : '';
+
+    const placeholder = `<option value=""${selectedId?'':' selected'}>Elegí una guarnición…</option>`;
+    return placeholder + groups + customGroup;
+  }
+
+  function renderDishRecipeBlocks(dishes, servingsOverride){
+    const servings = servingsOverride || state.servings || BASE_SERVINGS;
     const ingHtml = dishes.map(dish=>{
       const rows = dish.ingredients.map(i=>{
         const amt = scaleAmount(i.a, i.u, servings);
@@ -1389,37 +1468,62 @@ if('serviceWorker' in navigator){
     `;
   }
 
-  function renderRecipePanel(main, sideIds, isOpen, recipeKey){
+  function renderRecipePanel(main, sideIds, isOpen, recipeKey, servingsOverride){
     const sides = sideIds.map(id=>getSide(id)).filter(Boolean);
     return `
       <div class="recipe-panel${isOpen?' open':''}" data-recipepanel="${recipeKey}">
-        ${renderDishRecipeBlocks([main, ...sides])}
+        ${renderDishRecipeBlocks([main, ...sides], servingsOverride)}
       </div>
     `;
   }
 
+  function effectiveServings(dishEntry){
+    return dishEntry.servings || state.servings || BASE_SERVINGS;
+  }
+
   function renderDays(){
     const grid = document.getElementById('daysGrid');
-    const visibleMeals = state.showLunch ? MEALS : MEALS.filter(m=>m.key!=='almuerzo');
 
     grid.innerHTML = DAYS.map(day=>{
       const dayState = state.days[day.key];
-      const mealsHtml = visibleMeals.map(meal=>{
+      const activeMealList = MEALS.filter(m=>dayState.activeMeals[m.key]);
+
+      const mealToggleRow = `
+        <div class="meal-toggle-row">
+          ${MEALS.map(m=>`<button type="button" class="meal-toggle-chip${dayState.activeMeals[m.key]?' active':''}" data-day="${day.key}" data-mealtoggle="${m.key}">${m.icon} ${m.label}</button>`).join('')}
+        </div>
+      `;
+
+      const mealsHtml = activeMealList.map(meal=>{
         const mealState = dayState[meal.key];
         const dishesHtml = mealState.dishes.map((dishEntry, idx)=>{
           const main = dishEntry.mainId ? getMain(dishEntry.mainId) : null;
           const tag = main ? `<span class="sector-tag ${SECTORS[main.sector].class}">${SECTORS[main.sector].label}</span>` : '';
-          const chips = allSides().slice().sort(byFavoriteFirst).map(side=>{
-            const isSel = dishEntry.sides.includes(side.id);
-            const sectorHidden = filters.sector!=='all' && filters.sector!==side.sector && !isSel;
-            const star = isFavorite(side.id) ? '⭐ ' : '';
-            return `<button type="button" class="chip${isSel?' selected':''}${sectorHidden?' hidden-by-filter':''}" data-day="${day.key}" data-meal="${meal.key}" data-idx="${idx}" data-side="${side.id}">${star}${side.name}</button>`;
+          const eff = effectiveServings(dishEntry);
+
+          // filas de guarnición: una por cada lado ya elegido, más N filas en blanco para agregar
+          const slotKey = day.key+'|'+meal.key+'|'+idx;
+          const blankCount = dishEntry.sides.length===0 ? Math.max(1, extraSideSlots[slotKey]||0) : (extraSideSlots[slotKey]||0);
+          const sideRenderList = dishEntry.sides.concat(Array(blankCount).fill(''));
+          const sideRows = sideRenderList.map((sideId, sIdx)=>{
+            const isCommitted = sIdx < dishEntry.sides.length;
+            const removeBtn = isCommitted ? `<button type="button" class="ing-remove" data-removeside data-day="${day.key}" data-meal="${meal.key}" data-idx="${idx}" data-sideidx="${sIdx}" title="Quitar">✕</button>` : '';
+            return `
+              <div class="side-select-row">
+                <select class="side-select" data-day="${day.key}" data-meal="${meal.key}" data-idx="${idx}" data-sideidx="${sIdx}">
+                  ${buildSideOptions(sideId||null)}
+                </select>
+                ${removeBtn}
+              </div>
+            `;
           }).join('');
-          const recipeKey = day.key+'|'+meal.key+'|'+idx;
+
+          const recipeKey = slotKey;
           const isOpen = openRecipes.has(recipeKey);
           const recipeToggle = main ? `<button type="button" class="recipe-toggle" data-recipekey="${recipeKey}">${isOpen?'Ocultar receta':'Ver receta'}</button>` : '';
-          const recipePanel = main ? renderRecipePanel(main, dishEntry.sides, isOpen, recipeKey) : '';
+          const recipePanel = main ? renderRecipePanel(main, dishEntry.sides, isOpen, recipeKey, eff) : '';
           const removeBtn = mealState.dishes.length>1 ? `<button type="button" class="remove-dish-btn" data-day="${day.key}" data-meal="${meal.key}" data-idx="${idx}" title="Quitar este plato">✕ quitar plato</button>` : '';
+
           return `
             <div class="dish-entry">
               <div class="meal-main-row">
@@ -1428,8 +1532,16 @@ if('serviceWorker' in navigator){
                   ${buildDishOptions(dishEntry.mainId)}
                 </select>
               </div>
-              <p class="sides-label">Guarniciones (elegí una o combiná varias):</p>
-              <div class="chips">${chips}</div>
+              <div class="dish-servings-row">
+                <span class="dish-servings-label">👤 Porciones de este plato:</span>
+                <button type="button" class="servings-btn" data-servingsdown data-day="${day.key}" data-meal="${meal.key}" data-idx="${idx}" aria-label="Menos">−</button>
+                <span class="dish-servings-value">${eff}</span>
+                <button type="button" class="servings-btn" data-servingsup data-day="${day.key}" data-meal="${meal.key}" data-idx="${idx}" aria-label="Más">+</button>
+                ${dishEntry.servings ? `<button type="button" class="reset-servings-btn" data-resetservings data-day="${day.key}" data-meal="${meal.key}" data-idx="${idx}">usar general (${state.servings||BASE_SERVINGS})</button>` : ''}
+              </div>
+              <p class="sides-label">Guarniciones:</p>
+              <div class="side-select-list">${sideRows}</div>
+              <button type="button" class="add-side-btn" data-addside data-day="${day.key}" data-meal="${meal.key}" data-idx="${idx}">+ Agregar guarnición</button>
               <div class="dish-entry-actions">
                 ${recipeToggle}
                 ${removeBtn}
@@ -1441,7 +1553,7 @@ if('serviceWorker' in navigator){
 
         return `
           <div class="meal-block">
-            <p class="meal-label">${meal.label}</p>
+            <p class="meal-label">${meal.icon} ${meal.label}</p>
             ${dishesHtml}
             <button type="button" class="add-dish-btn" data-day="${day.key}" data-meal="${meal.key}">+ Agregar otro plato (ej: para quien come distinto)</button>
           </div>
@@ -1449,6 +1561,7 @@ if('serviceWorker' in navigator){
       }).join('');
 
       const otherDayOptions = DAYS.filter(d=>d.key!==day.key).map(d=>`<option value="${d.key}">${d.label}</option>`).join('');
+      const noMealsMsg = activeMealList.length===0 ? `<p class="search-empty" style="padding:0 0 8px;">Activá al menos una comida arriba para este día.</p>` : '';
       return `
         <div class="day-card">
           <div class="day-head">
@@ -1458,6 +1571,8 @@ if('serviceWorker' in navigator){
               <button type="button" class="effort-btn${dayState.effort===2?' active':''}" data-level="2" data-day="${day.key}" title="Tenés más tiempo hoy">② estándar</button>
             </div>
           </div>
+          ${mealToggleRow}
+          ${noMealsMsg}
           ${mealsHtml}
           <div class="copy-day-row">
             <label for="copy-${day.key}">📋 Copiar este día a:</label>
@@ -1471,6 +1586,15 @@ if('serviceWorker' in navigator){
     }).join('');
 
     // wire events
+    grid.querySelectorAll('.meal-toggle-chip').forEach(btn=>{
+      btn.addEventListener('click', e=>{
+        const {day, mealtoggle} = e.currentTarget.dataset;
+        state.days[day].activeMeals[mealtoggle] = !state.days[day].activeMeals[mealtoggle];
+        saveState();
+        renderDays();
+        renderShopCount();
+      });
+    });
     grid.querySelectorAll('.copy-day-select').forEach(sel=>{
       sel.addEventListener('change', e=>{
         const source = e.target.dataset.sourceday;
@@ -1478,9 +1602,11 @@ if('serviceWorker' in navigator){
         if(!target) return;
         const sourceLabel = DAYS.find(d=>d.key===source).label;
         const targetLabel = DAYS.find(d=>d.key===target).label;
-        if(confirm(`¿Copiar el almuerzo y la cena de ${sourceLabel} a ${targetLabel}? Se reemplaza lo que tenga ${targetLabel} elegido.`)){
-          state.days[target].almuerzo = JSON.parse(JSON.stringify(state.days[source].almuerzo));
-          state.days[target].cena = JSON.parse(JSON.stringify(state.days[source].cena));
+        if(confirm(`¿Copiar todas las comidas de ${sourceLabel} a ${targetLabel}? Se reemplaza lo que tenga ${targetLabel} elegido.`)){
+          MEALS.forEach(m=>{
+            state.days[target][m.key] = JSON.parse(JSON.stringify(state.days[source][m.key]));
+          });
+          state.days[target].activeMeals = JSON.parse(JSON.stringify(state.days[source].activeMeals));
           saveState();
           renderDays();
           renderShopCount();
@@ -1504,21 +1630,48 @@ if('serviceWorker' in navigator){
         renderShopCount();
       });
     });
-    grid.querySelectorAll('.chip').forEach(chip=>{
-      chip.addEventListener('click', e=>{
-        const {day, meal, idx, side} = e.target.dataset;
-        const arr = state.days[day][meal].dishes[Number(idx)].sides;
-        const sidx = arr.indexOf(side);
-        if(sidx===-1) arr.push(side); else arr.splice(sidx,1);
+    grid.querySelectorAll('select.side-select').forEach(sel=>{
+      sel.addEventListener('change', e=>{
+        const {day, meal, idx, sideidx} = e.target.dataset;
+        const dishEntry = state.days[day][meal].dishes[Number(idx)];
+        const rowIdx = Number(sideidx);
+        const newVal = e.target.value;
+        const slotKey = day+'|'+meal+'|'+idx;
+        if(rowIdx < dishEntry.sides.length){
+          if(newVal===''){ dishEntry.sides.splice(rowIdx,1); }
+          else { dishEntry.sides[rowIdx] = newVal; }
+        } else {
+          if(newVal!==''){
+            dishEntry.sides.push(newVal);
+            extraSideSlots[slotKey] = Math.max(0, (extraSideSlots[slotKey]||0) - 1);
+          }
+        }
         saveState();
         renderDays();
         renderShopCount();
       });
     });
+    grid.querySelectorAll('[data-removeside]').forEach(btn=>{
+      btn.addEventListener('click', e=>{
+        const {day, meal, idx, sideidx} = e.currentTarget.dataset;
+        state.days[day][meal].dishes[Number(idx)].sides.splice(Number(sideidx),1);
+        saveState();
+        renderDays();
+        renderShopCount();
+      });
+    });
+    grid.querySelectorAll('[data-addside]').forEach(btn=>{
+      btn.addEventListener('click', e=>{
+        const {day, meal, idx} = e.currentTarget.dataset;
+        const slotKey = day+'|'+meal+'|'+idx;
+        extraSideSlots[slotKey] = (extraSideSlots[slotKey]||0) + 1;
+        renderDays();
+      });
+    });
     grid.querySelectorAll('.add-dish-btn').forEach(btn=>{
       btn.addEventListener('click', e=>{
         const {day, meal} = e.target.dataset;
-        state.days[day][meal].dishes.push({mainId:null, sides:[]});
+        state.days[day][meal].dishes.push({mainId:null, sides:[], servings:null});
         saveState();
         renderDays();
       });
@@ -1530,6 +1683,32 @@ if('serviceWorker' in navigator){
         saveState();
         renderDays();
         renderShopCount();
+      });
+    });
+    grid.querySelectorAll('[data-servingsup]').forEach(btn=>{
+      btn.addEventListener('click', e=>{
+        const {day, meal, idx} = e.currentTarget.dataset;
+        const dishEntry = state.days[day][meal].dishes[Number(idx)];
+        dishEntry.servings = Math.min(20, effectiveServings(dishEntry) + 1);
+        saveState();
+        renderDays();
+      });
+    });
+    grid.querySelectorAll('[data-servingsdown]').forEach(btn=>{
+      btn.addEventListener('click', e=>{
+        const {day, meal, idx} = e.currentTarget.dataset;
+        const dishEntry = state.days[day][meal].dishes[Number(idx)];
+        dishEntry.servings = Math.max(1, effectiveServings(dishEntry) - 1);
+        saveState();
+        renderDays();
+      });
+    });
+    grid.querySelectorAll('[data-resetservings]').forEach(btn=>{
+      btn.addEventListener('click', e=>{
+        const {day, meal, idx} = e.currentTarget.dataset;
+        state.days[day][meal].dishes[Number(idx)].servings = null;
+        saveState();
+        renderDays();
       });
     });
     grid.querySelectorAll('.effort-btn').forEach(btn=>{
@@ -1545,9 +1724,8 @@ if('serviceWorker' in navigator){
   function collectShoppingItems(){
     // itemKey -> {name, sector, unit, amount(nullable = "a gusto"), dishCount}
     const items = {};
-    const servings = state.servings || BASE_SERVINGS;
 
-    function addDish(dish){
+    function addDish(dish, servings){
       if(!dish) return;
       dish.ingredients.forEach(i=>{
         const key = (i.n+'|'+(i.u||'')).toLowerCase();
@@ -1561,12 +1739,13 @@ if('serviceWorker' in navigator){
     }
 
     DAYS.forEach(day=>{
-      const mealsToCount = state.showLunch ? MEALS : MEALS.filter(m=>m.key!=='almuerzo');
-      mealsToCount.forEach(meal=>{
-        const mealState = state.days[day.key][meal.key];
+      const dayState = state.days[day.key];
+      MEALS.filter(m=>dayState.activeMeals[m.key]).forEach(meal=>{
+        const mealState = dayState[meal.key];
         mealState.dishes.forEach(dishEntry=>{
-          if(dishEntry.mainId) addDish(getMain(dishEntry.mainId));
-          dishEntry.sides.forEach(sid=>addDish(getSide(sid)));
+          const servings = effectiveServings(dishEntry);
+          if(dishEntry.mainId) addDish(getMain(dishEntry.mainId), servings);
+          dishEntry.sides.forEach(sid=>addDish(getSide(sid), servings));
         });
       });
     });
@@ -1626,12 +1805,17 @@ if('serviceWorker' in navigator){
   function buildShoppingListText(){
     const items = collectShoppingItems();
     const bySector = {verduleria:[], almacen:[], carniceria:[]};
-    Object.entries(items).forEach(([key, item])=>{ bySector[item.sector].push(item); });
+    Object.entries(items).forEach(([key, item])=>{
+      if(state.shopChecked[key]) return; // ya tachado: no va en lo que se comparte
+      bySector[item.sector].push(item);
+    });
     const order = [['verduleria','Verdulería'],['almacen','Almacén'],['carniceria','Carnicería']];
     let text = '🛒 Lista de compras de la semana\n';
+    let hasAny = false;
     order.forEach(([key,label])=>{
       const list = bySector[key];
       if(list.length===0) return;
+      hasAny = true;
       list.sort((a,b)=>a.name.localeCompare(b.name,'es'));
       text += `\n*${label}*\n`;
       list.forEach(item=>{
@@ -1639,13 +1823,14 @@ if('serviceWorker' in navigator){
         text += `- ${item.name}: ${qty}\n`;
       });
     });
+    if(!hasAny) return '';
     return text.trim();
   }
 
   function shareShoppingListWhatsApp(){
     const text = buildShoppingListText();
-    if(!text || text==='🛒 Lista de compras de la semana'){
-      alert('Todavía no elegiste ningún plato para esta semana.');
+    if(!text){
+      alert('No hay nada pendiente para compartir — o no elegiste platos, o ya tildaste todo.');
       return;
     }
     const url = 'https://wa.me/?text=' + encodeURIComponent(text);
@@ -1849,26 +2034,11 @@ if('serviceWorker' in navigator){
     renderDays();
     renderShopCount();
     updateServingsUI();
-    updateLunchToggleUI();
   }
 
   function updateServingsUI(){
     document.getElementById('servingsValue').textContent = state.servings || BASE_SERVINGS;
   }
-
-  function updateLunchToggleUI(){
-    const btn = document.getElementById('lunchToggle');
-    btn.classList.toggle('on', state.showLunch);
-    document.getElementById('lunchToggleLabel').textContent = state.showLunch ? 'Almuerzos visibles' : 'Solo cenas';
-  }
-
-  document.getElementById('lunchToggle').addEventListener('click', ()=>{
-    state.showLunch = !state.showLunch;
-    updateLunchToggleUI();
-    saveState();
-    renderDays();
-    renderShopCount();
-  });
 
   document.getElementById('servingsUp').addEventListener('click', ()=>{
     state.servings = Math.min(20, (state.servings||BASE_SERVINGS) + 1);
@@ -2212,4 +2382,3 @@ if('serviceWorker' in navigator){
 </script>
 </body>
 </html>
-
