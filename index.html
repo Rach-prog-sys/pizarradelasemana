@@ -106,6 +106,42 @@
     background:var(--mostaza);
     color:var(--pizarra-2);
   }
+  .btn-add-recipe{
+    background:var(--tomate);
+    color:#fff;
+  }
+  .btn-scan{
+    background:var(--pescado);
+    color:#fff;
+  }
+  .btn-scan:hover{background:var(--pescado-dark);}
+  .btn-scan:disabled, .btn-pantry:disabled{opacity:.6;cursor:default;}
+  .scan-dictate-row{
+    display:flex;
+    gap:8px;
+  }
+  .scan-dictate-row .btn{
+    flex:1;
+    justify-content:center;
+  }
+  .ocr-status{
+    font-size:13.5px;
+    color:var(--ink-soft);
+    padding:10px 4px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .ocr-spinner{
+    width:14px;height:14px;
+    border:2px solid var(--paper-edge);
+    border-top-color:var(--pescado);
+    border-radius:50%;
+    animation:ocr-spin .7s linear infinite;
+    flex-shrink:0;
+  }
+  @keyframes ocr-spin{to{transform:rotate(360deg);}}
+  .btn-add-recipe:hover{background:var(--tomate-dark);}
   .btn-pantry.recording{
     background:var(--tomate);
     color:#fff;
@@ -963,6 +999,7 @@
     <div class="header-actions">
       <button class="btn btn-primary" id="openShop">🛒 Lista de compras <span class="count-badge" id="shopCount">0</span></button>
       <button class="btn btn-search" id="openSearch">🔍 Buscar recetas</button>
+      <button class="btn btn-add-recipe" id="openAddRecipe">➕ Agregar receta</button>
       <button class="btn btn-pantry" id="openPantry">🥘 ¿Qué puedo cocinar?</button>
       <div class="servings-control">
         <span class="servings-label">Porciones</span>
@@ -1043,16 +1080,30 @@
     </div>
     <div id="memberFilterRow" class="search-filter-row"></div>
     <div id="searchResults"></div>
-    <div class="internet-search-box">
-      <p class="internet-hint">🎤 ¿Preferís dictarla? Decí el nombre del plato, luego "ingredientes" y los vas nombrando, y después "preparación" contando los pasos.</p>
-      <button type="button" class="btn btn-pantry" id="dictateBtn" style="width:100%;justify-content:center;">🎤 Dictar receta</button>
-      <textarea id="dictationText" class="form-textarea" style="margin-top:10px;min-height:90px;" placeholder="Acá va apareciendo lo que digas. También podés escribir o corregir a mano antes de usarlo."></textarea>
+  </div>
+</div>
+
+<div class="overlay" id="addRecipeOverlay">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 class="sheet-title">Agregar receta</h2>
+      <button class="close-btn" id="closeAddRecipe">✕</button>
+    </div>
+    <p class="sheet-sub">Dictala, escaneala con la cámara, o cargala escribiendo — como te resulte más cómodo.</p>
+
+    <div class="internet-search-box" style="margin-top:0;padding-top:0;border-top:none;">
+      <p class="internet-hint">🎤 Decí el nombre del plato, luego "ingredientes" y los vas nombrando, y después "preparación" contando los pasos. 📷 O sacale una foto a una receta escrita — el texto que reconozca va a parar al mismo cuadro de abajo.</p>
+      <div class="scan-dictate-row">
+        <button type="button" class="btn btn-pantry" id="dictateBtn">🎤 Dictar receta</button>
+        <button type="button" class="btn btn-scan" id="scanPhotoBtn">📷 Escanear foto</button>
+      </div>
+      <input type="file" id="scanPhotoInput" accept="image/*" capture="environment" style="display:none;">
+      <textarea id="dictationText" class="form-textarea" style="margin-top:10px;min-height:90px;" placeholder="Acá va apareciendo lo que digas o lo que reconozca de la foto. También podés escribir o corregir a mano antes de usarlo."></textarea>
       <button type="button" class="add-ing-btn" id="useDictationBtn">↳ Usar esto para completar el formulario de abajo</button>
       <div id="dictationNote"></div>
     </div>
     <div class="internet-search-box">
-      <p class="internet-hint">¿No está en tus recetas? Buscala donde quieras y pegala acá — el formulario separa los ingredientes solo.</p>
-      <button type="button" class="btn btn-ghost-solid" id="toggleManualForm" style="width:100%;justify-content:center;">✍️ Cargar receta a mano</button>
+      <p class="internet-hint">O completá el formulario directamente:</p>
       <div id="manualFormWrap"></div>
     </div>
   </div>
@@ -2149,8 +2200,9 @@ if('serviceWorker' in navigator){
       nameVal: dish.name,
       editingId: dish.id
     };
+    document.getElementById('searchOverlay').classList.remove('open');
+    document.getElementById('addRecipeOverlay').classList.add('open');
     renderManualForm();
-    document.getElementById('manualFormWrap').scrollIntoView({behavior:'smooth', block:'start'});
   }
 
   function deleteCustomDish(id){
@@ -2223,6 +2275,17 @@ if('serviceWorker' in navigator){
   });
   document.getElementById('closeSearch').addEventListener('click', ()=>searchOverlay.classList.remove('open'));
   searchOverlay.addEventListener('click', e=>{ if(e.target===searchOverlay) searchOverlay.classList.remove('open'); });
+
+  const addRecipeOverlay = document.getElementById('addRecipeOverlay');
+  document.getElementById('openAddRecipe').addEventListener('click', ()=>{
+    manualFormOpen = true;
+    if(!manualFormState) manualFormState = blankManualState();
+    renderManualForm();
+    addRecipeOverlay.classList.add('open');
+  });
+  document.getElementById('closeAddRecipe').addEventListener('click', ()=>addRecipeOverlay.classList.remove('open'));
+  addRecipeOverlay.addEventListener('click', e=>{ if(e.target===addRecipeOverlay) addRecipeOverlay.classList.remove('open'); });
+
   document.getElementById('searchInput').addEventListener('input', e=>{
     searchQuery = e.target.value;
     renderSearchResults();
@@ -2452,6 +2515,7 @@ if('serviceWorker' in navigator){
       manualFormOpen = false;
       manualFormState = null;
       renderManualForm();
+      document.getElementById('addRecipeOverlay').classList.remove('open');
     });
     document.getElementById('submitManualRecipe').addEventListener('click', submitManualRecipe);
   }
@@ -2497,11 +2561,7 @@ if('serviceWorker' in navigator){
     wrap.innerHTML = `<p class="added-confirm">✓ "${name}" ${verb}. Ya la podés elegir en cualquier día.</p>`;
   }
 
-  document.getElementById('toggleManualForm').addEventListener('click', ()=>{
-    manualFormOpen = !manualFormOpen;
-    if(manualFormOpen && !manualFormState) manualFormState = blankManualState();
-    renderManualForm();
-  });
+  // el formulario manual ahora vive siempre visible en su propio modal "Agregar receta"
 
   // ---------- Dictado por voz ----------
   const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -2607,6 +2667,59 @@ if('serviceWorker' in navigator){
     renderManualForm();
     document.getElementById('dictationNote').innerHTML = `<p class="added-confirm">✓ Formulario completado abajo — revisalo antes de guardar, el dictado no siempre entiende todo perfecto.</p>`;
     document.getElementById('manualFormWrap').scrollIntoView({behavior:'smooth', block:'start'});
+  });
+
+  // ---------- Escanear receta (foto → texto, con OCR que corre en el navegador) ----------
+  let tesseractLoadPromise = null;
+  function loadTesseract(){
+    if(window.Tesseract) return Promise.resolve(window.Tesseract);
+    if(tesseractLoadPromise) return tesseractLoadPromise;
+    tesseractLoadPromise = new Promise((resolve, reject)=>{
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+      s.onload = () => resolve(window.Tesseract);
+      s.onerror = () => reject(new Error('no se pudo cargar el lector de fotos'));
+      document.head.appendChild(s);
+    });
+    return tesseractLoadPromise;
+  }
+
+  document.getElementById('scanPhotoBtn').addEventListener('click', ()=>{
+    document.getElementById('scanPhotoInput').click();
+  });
+
+  document.getElementById('scanPhotoInput').addEventListener('change', async (e)=>{
+    const file = e.target.files[0];
+    e.target.value = ''; // permite volver a elegir la misma foto después
+    if(!file) return;
+
+    const noteEl = document.getElementById('dictationNote');
+    const scanBtn = document.getElementById('scanPhotoBtn');
+    const dictateBtnEl = document.getElementById('dictateBtn');
+    scanBtn.disabled = true;
+    dictateBtnEl.disabled = true;
+    noteEl.innerHTML = `<div class="ocr-status"><span class="ocr-spinner"></span> Leyendo la foto… puede tardar unos segundos (la primera vez un poco más).</div>`;
+
+    try{
+      const Tesseract = await loadTesseract();
+      const worker = await Tesseract.createWorker('spa');
+      const result = await worker.recognize(file);
+      await worker.terminate();
+      const recognized = (result.data.text || '').trim();
+
+      if(!recognized){
+        noteEl.innerHTML = `<p class="dictation-unsupported">No pude leer texto en esa foto. Probá con más luz, más de cerca, y que el texto quede derecho.</p>`;
+        return;
+      }
+      const textarea = document.getElementById('dictationText');
+      textarea.value = textarea.value ? (textarea.value.trim() + '\n' + recognized) : recognized;
+      noteEl.innerHTML = `<p class="added-confirm">✓ Leído. Revisá el texto abajo (el OCR a veces confunde acentos o números) y tocá "Usar esto" cuando esté bien.</p>`;
+    }catch(err){
+      noteEl.innerHTML = `<p class="dictation-unsupported">No se pudo leer la foto (¿hay internet? el lector se descarga la primera vez). Probá de nuevo.</p>`;
+    }finally{
+      scanBtn.disabled = false;
+      dictateBtnEl.disabled = false;
+    }
   });
 
   function updateFilterChipsUI(){
