@@ -28,6 +28,8 @@
     --mostaza-dark: #B7852A;
     --verde: #5B7A52;
     --verde-dark: #46603F;
+    --pescado: #3E6E8E;
+    --pescado-dark: #2F5670;
     --radius: 14px;
   }
   *{box-sizing:border-box;}
@@ -118,6 +120,26 @@
     color:#fff;
   }
   .btn-search:hover{background:var(--verde-dark);}
+  .btn-pantry{
+    background:var(--mostaza);
+    color:var(--pizarra-2);
+  }
+  .btn-pantry.recording{
+    background:var(--tomate);
+    color:#fff;
+    animation:mic-pulse 1.1s ease-in-out infinite;
+  }
+  @keyframes mic-pulse{
+    0%{opacity:1;}
+    50%{opacity:.65;}
+    100%{opacity:1;}
+  }
+  .dictation-unsupported{
+    font-size:12.5px;
+    color:var(--tomate-dark);
+    padding:8px 4px 0;
+  }
+  .btn-pantry:hover{background:var(--mostaza-dark);}
   .setup-warning{
     background:#8a2f1f;
     color:#fff;
@@ -263,6 +285,7 @@
     border-color:transparent;
   }
   .filter-chip.active[data-sector="carniceria"]{background:var(--tomate);}
+  .filter-chip.active[data-sector="pescaderia"]{background:var(--pescado);}
   .filter-chip.active[data-sector="verduleria"]{background:var(--verde);}
   .filter-chip.active[data-sector="almacen"]{background:var(--mostaza-dark);}
   .filter-chip.active[data-sector="all"]{background:var(--ink-soft);}
@@ -602,6 +625,7 @@
     background:rgba(255,255,255,0.85);
   }
   .sector-carniceria{background:var(--tomate);}
+  .sector-pescaderia{background:var(--pescado);}
   .sector-verduleria{background:var(--verde);}
   .sector-almacen{background:var(--mostaza-dark);}
 
@@ -814,6 +838,25 @@
     color:var(--ink-soft);
     padding:8px 4px;
   }
+  .match-badge{
+    font-size:12px;
+    font-weight:600;
+    padding:6px 10px;
+    border-radius:8px;
+    margin:6px 0 8px;
+  }
+  .match-badge.ready{
+    background:rgba(91,122,82,0.15);
+    color:var(--verde-dark);
+  }
+  .match-badge.missing{
+    background:rgba(217,164,65,0.18);
+    color:var(--mostaza-dark);
+  }
+  .match-badge.faraway{
+    background:rgba(43,42,31,0.06);
+    color:var(--ink-soft);
+  }
   .internet-search-box{
     margin-top:16px;
     padding-top:16px;
@@ -940,6 +983,7 @@
     <div class="header-actions">
       <button class="btn btn-primary" id="openShop">🛒 Lista de compras <span class="count-badge" id="shopCount">0</span></button>
       <button class="btn btn-search" id="openSearch">🔍 Buscar recetas</button>
+      <button class="btn btn-pantry" id="openPantry">🥘 ¿Qué puedo cocinar?</button>
       <button class="btn btn-ghost" id="resetWeek">Reiniciar semana</button>
     </div>
     <div class="header-actions" style="margin-top:10px;">
@@ -959,6 +1003,7 @@
       <span class="filter-group-label">Parada</span>
       <button class="filter-chip active" data-filter="sector" data-sector="all">Todas</button>
       <button class="filter-chip" data-filter="sector" data-sector="carniceria">Carnicería</button>
+      <button class="filter-chip" data-filter="sector" data-sector="pescaderia">Pescadería</button>
       <button class="filter-chip" data-filter="sector" data-sector="verduleria">Verdulería</button>
       <button class="filter-chip" data-filter="sector" data-sector="almacen">Almacén</button>
     </div>
@@ -1013,6 +1058,7 @@
     <div class="search-filter-row">
       <button class="filter-chip active" data-searchfilter="all">Todas</button>
       <button class="filter-chip" data-searchfilter="carniceria">Carnicería</button>
+      <button class="filter-chip" data-searchfilter="pescaderia">Pescadería</button>
       <button class="filter-chip" data-searchfilter="verduleria">Verdulería</button>
       <button class="filter-chip" data-searchfilter="almacen">Almacén</button>
       <button class="filter-chip" id="favOnlyChip">⭐ Favoritas</button>
@@ -1020,10 +1066,35 @@
     <div id="memberFilterRow" class="search-filter-row"></div>
     <div id="searchResults"></div>
     <div class="internet-search-box">
+      <p class="internet-hint">🎤 ¿Preferís dictarla? Decí el nombre del plato, luego "ingredientes" y los vas nombrando, y después "preparación" contando los pasos.</p>
+      <button type="button" class="btn btn-pantry" id="dictateBtn" style="width:100%;justify-content:center;">🎤 Dictar receta</button>
+      <textarea id="dictationText" class="form-textarea" style="margin-top:10px;min-height:90px;" placeholder="Acá va apareciendo lo que digas. También podés escribir o corregir a mano antes de usarlo."></textarea>
+      <button type="button" class="add-ing-btn" id="useDictationBtn">↳ Usar esto para completar el formulario de abajo</button>
+      <div id="dictationNote"></div>
+    </div>
+    <div class="internet-search-box">
       <p class="internet-hint">¿No está en tus recetas? Buscala donde quieras y pegala acá — el formulario separa los ingredientes solo.</p>
       <button type="button" class="btn btn-ghost-solid" id="toggleManualForm" style="width:100%;justify-content:center;">✍️ Cargar receta a mano</button>
       <div id="manualFormWrap"></div>
     </div>
+  </div>
+</div>
+
+<div class="overlay" id="pantryOverlay">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 class="sheet-title">¿Qué puedo cocinar?</h2>
+      <button class="close-btn" id="closePantry">✕</button>
+    </div>
+    <p class="sheet-sub">Escribí lo que tenés a mano ahora, separado por comas.</p>
+
+    <input type="text" id="pantryQuickInput" class="search-input" placeholder="Ej: huevo, queso, tomate">
+
+    <div class="search-filter-row">
+      <button class="filter-chip active" data-pantryfilter="all">Todo, ordenado</button>
+      <button class="filter-chip" data-pantryfilter="ready">✅ Solo lo que puedo hacer ya</button>
+    </div>
+    <div id="pantryResults"></div>
   </div>
 </div>
 
@@ -1065,6 +1136,7 @@ if('serviceWorker' in navigator){
   // ---------- Data: base bank ----------
   const SECTORS = {
     carniceria: {label:'Carnicería', class:'sector-carniceria', dot:'#C1442D'},
+    pescaderia: {label:'Pescadería', class:'sector-pescaderia', dot:'#3E6E8E'},
     verduleria: {label:'Verdulería', class:'sector-verduleria', dot:'#5B7A52'},
     almacen:    {label:'Almacén',    class:'sector-almacen',    dot:'#B7852A'}
   };
@@ -1087,8 +1159,8 @@ if('serviceWorker' in navigator){
     {id:'m4', name:'Guiso de lentejas', sector:'almacen', effort:2,
       ingredients:[ing('Lentejas secas',400,'g','almacen'), ing('Cebolla',1,'unidad','verduleria'), ing('Morrón',1,'unidad','verduleria'), ing('Zanahoria',1,'unidad','verduleria'), ing('Panceta o chorizo colorado',150,'g','carniceria'), ing('Salsa de tomate',200,'g','almacen'), ing('Caldo',500,'ml','almacen'), ing('Ajo',2,'diente','verduleria')],
       steps:['Rehogar cebolla, morrón, zanahoria y ajo picados.','Sumar la panceta o chorizo y la salsa de tomate.','Agregar las lentejas y cubrir con caldo.','Cocinar 30-40 min hasta que las lentejas estén tiernas.']},
-    {id:'m5', name:'Filet de merluza a la plancha', sector:'carniceria', effort:1,
-      ingredients:[ing('Filet de merluza',800,'g','carniceria'), ing('Limón',1,'unidad','verduleria'), ing('Ajo',2,'diente','verduleria'), ing('Perejil',1,'atado','verduleria'), ing('Aceite de oliva',2,'cda','almacen'), ing('Sal',null,'a gusto','almacen')],
+    {id:'m5', name:'Filet de merluza a la plancha', sector:'pescaderia', effort:1,
+      ingredients:[ing('Filet de merluza',800,'g','pescaderia'), ing('Limón',1,'unidad','verduleria'), ing('Ajo',2,'diente','verduleria'), ing('Perejil',1,'atado','verduleria'), ing('Aceite de oliva',2,'cda','almacen'), ing('Sal',null,'a gusto','almacen')],
       steps:['Condimentar el filet con sal, ajo picado y jugo de limón.','Cocinar en sartén caliente con un poco de aceite, 3-4 min por lado.','Terminar con perejil picado.']},
     {id:'m6', name:'Hamburguesas caseras', sector:'carniceria', effort:2,
       ingredients:[ing('Carne picada',800,'g','carniceria'), ing('Huevo',1,'unidad','almacen'), ing('Pan rallado',3,'cda','almacen'), ing('Cebolla',0.5,'unidad','verduleria'), ing('Pan para hamburguesa',4,'unidad','almacen'), ing('Sal',null,'a gusto','almacen')],
@@ -1120,8 +1192,8 @@ if('serviceWorker' in navigator){
     {id:'m15', name:'Hamburguesas de lentejas', sector:'almacen', effort:2,
       ingredients:[ing('Lentejas cocidas',500,'g','almacen'), ing('Cebolla',0.5,'unidad','verduleria'), ing('Ajo',1,'diente','verduleria'), ing('Pan rallado',4,'cda','almacen'), ing('Huevo',1,'unidad','almacen'), ing('Comino',1,'cdta','almacen')],
       steps:['Procesar o pisar las lentejas con la cebolla y el ajo.','Mezclar con pan rallado, huevo y comino.','Formar las hamburguesas.','Cocinar en sartén con un poco de aceite, 4 min por lado.']},
-    {id:'m16', name:'Pescado al horno con hierbas', sector:'carniceria', effort:1,
-      ingredients:[ing('Filet de pescado',800,'g','carniceria'), ing('Limón',1,'unidad','verduleria'), ing('Ajo',2,'diente','verduleria'), ing('Perejil',1,'atado','verduleria'), ing('Aceite de oliva',2,'cda','almacen'), ing('Sal',null,'a gusto','almacen')],
+    {id:'m16', name:'Pescado al horno con hierbas', sector:'pescaderia', effort:1,
+      ingredients:[ing('Filet de pescado',800,'g','pescaderia'), ing('Limón',1,'unidad','verduleria'), ing('Ajo',2,'diente','verduleria'), ing('Perejil',1,'atado','verduleria'), ing('Aceite de oliva',2,'cda','almacen'), ing('Sal',null,'a gusto','almacen')],
       steps:['Colocar el pescado en una fuente para horno.','Condimentar con ajo picado, jugo de limón, perejil, sal y aceite.','Hornear a 200°C 15-18 min.']},
     {id:'m17', name:'Ñoquis de batata', sector:'verduleria', effort:2,
       ingredients:[ing('Batata',4,'unidad','verduleria'), ing('Harina integral',180,'g','almacen'), ing('Queso rallado',4,'cda','almacen'), ing('Yema de huevo',2,'unidad','almacen'), ing('Aceite de oliva',2,'cda','almacen'), ing('Sal',1,'cdta','almacen'), ing('Pimienta',null,'pizca','almacen'), ing('Nuez moscada',null,'pizca','almacen')],
@@ -1419,7 +1491,7 @@ if('serviceWorker' in navigator){
   }
 
   function buildSideOptions(selectedId){
-    const bySector = [['verduleria','Verdulería'],['almacen','Almacén'],['carniceria','Carnicería']];
+    const bySector = [['verduleria','Verdulería'],['almacen','Almacén'],['pescaderia','Pescadería'],['carniceria','Carnicería']];
     const groups = bySector.map(([sectorKey,label])=>{
       const opts = SIDES.filter(s=>{
         if(s.id===selectedId) return true;
@@ -1759,11 +1831,11 @@ if('serviceWorker' in navigator){
 
   function renderShopSheet(){
     const items = collectShoppingItems();
-    const bySector = {carniceria:[], verduleria:[], almacen:[]};
+    const bySector = {carniceria:[], pescaderia:[], verduleria:[], almacen:[]};
     Object.entries(items).forEach(([key, item])=>{
       bySector[item.sector].push({key, ...item});
     });
-    const order = ['verduleria','almacen','carniceria'];
+    const order = ['verduleria','almacen','pescaderia','carniceria'];
     const body = document.getElementById('shopBody');
 
     if(Object.keys(items).length===0){
@@ -1804,12 +1876,12 @@ if('serviceWorker' in navigator){
 
   function buildShoppingListText(){
     const items = collectShoppingItems();
-    const bySector = {verduleria:[], almacen:[], carniceria:[]};
+    const bySector = {verduleria:[], almacen:[], pescaderia:[], carniceria:[]};
     Object.entries(items).forEach(([key, item])=>{
       if(state.shopChecked[key]) return; // ya tachado: no va en lo que se comparte
       bySector[item.sector].push(item);
     });
-    const order = [['verduleria','Verdulería'],['almacen','Almacén'],['carniceria','Carnicería']];
+    const order = [['verduleria','Verdulería'],['almacen','Almacén'],['pescaderia','Pescadería'],['carniceria','Carnicería']];
     let text = '🛒 Lista de compras de la semana\n';
     let hasAny = false;
     order.forEach(([key,label])=>{
@@ -1850,6 +1922,108 @@ if('serviceWorker' in navigator){
   function normalize(str){
     return str.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
   }
+
+  // ---------- ¿Qué puedo cocinar? (consulta rápida, no se guarda) ----------
+  let pantryFilterMode = 'all'; // 'all' | 'ready'
+  let pantryQuickText = '';
+
+  function matchDishAgainstPantry(dish, pantryNorm){
+    // los ingredientes "a gusto" (sal, condimentos) no cuentan: se asumen siempre disponibles
+    const required = dish.ingredients.filter(i=>i.a!=null);
+    if(required.length===0) return { matched:0, total:0, missingNames:[] };
+    const missingNames = [];
+    let matched = 0;
+    required.forEach(ing=>{
+      const ingNorm = normalize(ing.n);
+      const have = pantryNorm.some(p => ingNorm.includes(p) || p.includes(ingNorm));
+      if(have) matched++; else missingNames.push(ing.n);
+    });
+    return { matched, total: required.length, missingNames };
+  }
+
+  function renderPantryResults(){
+    const container = document.getElementById('pantryResults');
+    const pantryItems = pantryQuickText.split(',').map(s=>s.trim()).filter(Boolean);
+    if(pantryItems.length===0){
+      container.innerHTML = `<p class="search-empty">Escribí un par de cosas que tengas y te digo qué armar.</p>`;
+      return;
+    }
+    const pantryNorm = pantryItems.map(normalize);
+    let results = getAllDishes().map(dish=>{
+      const match = matchDishAgainstPantry(dish, pantryNorm);
+      return { dish, match };
+    });
+    if(pantryFilterMode==='ready'){
+      results = results.filter(r => r.match.total>0 && r.match.missingNames.length===0);
+    }
+    results.sort((a,b)=>{
+      const am = a.match.missingNames.length, bm = b.match.missingNames.length;
+      if(am!==bm) return am-bm;
+      return b.match.matched - a.match.matched;
+    });
+
+    if(results.length===0){
+      container.innerHTML = `<p class="search-empty">Con eso todavía no te alcanza para ninguna receta completa. Probá sumar algo más, o mirá "Todo, ordenado" para ver qué te falta.</p>`;
+      return;
+    }
+
+    container.innerHTML = results.map(({dish, match})=>{
+      const effortTag = dish.effort ? `<span class="sector-tag" style="background:var(--ink-soft)">${dish.effort===1?'① rápido':'② estándar'}</span>` : '';
+      let badge;
+      if(match.total===0){
+        badge = `<div class="match-badge faraway">Sin ingredientes con cantidad para comparar</div>`;
+      } else if(match.missingNames.length===0){
+        badge = `<div class="match-badge ready">✅ Tenés todo lo necesario</div>`;
+      } else if(match.missingNames.length<=2){
+        badge = `<div class="match-badge missing">Te falta: ${match.missingNames.join(', ')}</div>`;
+      } else {
+        badge = `<div class="match-badge faraway">Te falta ${match.missingNames.length} de ${match.total} ingredientes</div>`;
+      }
+      const isOpen = searchOpenRecipes.has(dish.id);
+      return `
+        <div class="search-result-card">
+          <div class="search-result-head">
+            <span class="search-result-name">${dish.name}</span>
+            <span class="sector-tag ${SECTORS[dish.sector].class}">${SECTORS[dish.sector].label}</span>
+            ${effortTag}
+          </div>
+          ${badge}
+          <button type="button" class="recipe-toggle" data-pantryrecipe="${dish.id}">${isOpen?'Ocultar receta':'Ver receta'}</button>
+          <div class="recipe-panel${isOpen?' open':''}">
+            ${isOpen ? renderDishRecipeBlocks([dish]) : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    container.querySelectorAll('[data-pantryrecipe]').forEach(btn=>{
+      btn.addEventListener('click', e=>{
+        const id = e.target.dataset.pantryrecipe;
+        if(searchOpenRecipes.has(id)) searchOpenRecipes.delete(id); else searchOpenRecipes.add(id);
+        renderPantryResults();
+      });
+    });
+  }
+
+  const pantryOverlay = document.getElementById('pantryOverlay');
+  document.getElementById('openPantry').addEventListener('click', ()=>{
+    renderPantryResults();
+    pantryOverlay.classList.add('open');
+    document.getElementById('pantryQuickInput').focus();
+  });
+  document.getElementById('closePantry').addEventListener('click', ()=>pantryOverlay.classList.remove('open'));
+  pantryOverlay.addEventListener('click', e=>{ if(e.target===pantryOverlay) pantryOverlay.classList.remove('open'); });
+  document.getElementById('pantryQuickInput').addEventListener('input', e=>{
+    pantryQuickText = e.target.value;
+    renderPantryResults();
+  });
+  document.querySelectorAll('[data-pantryfilter]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      pantryFilterMode = btn.dataset.pantryfilter;
+      document.querySelectorAll('[data-pantryfilter]').forEach(b=>b.classList.toggle('active', b===btn));
+      renderPantryResults();
+    });
+  });
 
   let searchQuery = '';
   let searchSector = 'all';
@@ -2131,6 +2305,10 @@ if('serviceWorker' in navigator){
 
   function parsePastedIngredients(text){
     const FRAC = {'½':0.5,'¼':0.25,'¾':0.75,'⅓':0.333,'⅔':0.667};
+    const WORD_NUM = {
+      'medio':0.5,'media':0.5,'un':1,'una':1,'dos':2,'tres':3,'cuatro':4,'cinco':5,
+      'seis':6,'siete':7,'ocho':8,'nueve':9,'diez':10,'once':11,'doce':12
+    };
     const UNIT_PATTERNS = [
       [/^cucharadas?\s+soperas?\s+(?:de\s+)?/i,'cda'],
       [/^cdas?\.?\s+(?:de\s+)?/i,'cda'],
@@ -2150,7 +2328,7 @@ if('serviceWorker' in navigator){
     return text.split('\n').map(l=>l.trim()).filter(Boolean).map(rawLine=>{
       let line = rawLine.replace(/^[-•*.\u2022]+\s*/,'').replace(/^\.\s*/,'').trim();
       let amount = '';
-      // leading "N y ½" or "N½" or "N,N" or plain fraction
+      // leading "N y ½" o "N½" o "N,N" o fracción sola
       let m = line.match(/^(\d+(?:[.,]\d+)?)\s*(?:y\s*)?([½¼¾⅓⅔])?\s*/);
       if(m && m[0].trim()){
         let num = parseFloat(m[1].replace(',','.'));
@@ -2159,7 +2337,17 @@ if('serviceWorker' in navigator){
         line = line.slice(m[0].length).trim();
       } else {
         let m2 = line.match(/^([½¼¾⅓⅔])\s*/);
-        if(m2){ amount = FRAC[m2[1]]; line = line.slice(m2[0].length).trim(); }
+        if(m2){
+          amount = FRAC[m2[1]];
+          line = line.slice(m2[0].length).trim();
+        } else {
+          // números dictados como palabra: "una berenjena", "dos cebollas", "medio limón"
+          let m3 = line.match(/^(medio|media|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce)\s+/i);
+          if(m3){
+            amount = WORD_NUM[m3[1].toLowerCase()];
+            line = line.slice(m3[0].length).trim();
+          }
+        }
       }
       let unit = 'unidad';
       for(const [re,u] of UNIT_PATTERNS){
@@ -2203,6 +2391,7 @@ if('serviceWorker' in navigator){
           <label class="form-label">Parada</label>
           <div class="form-chip-row">
             <button type="button" class="filter-chip${s.sector==='carniceria'?' active':''}" data-manualsector="carniceria">Carnicería</button>
+            <button type="button" class="filter-chip${s.sector==='pescaderia'?' active':''}" data-manualsector="pescaderia">Pescadería</button>
             <button type="button" class="filter-chip${s.sector==='verduleria'?' active':''}" data-manualsector="verduleria">Verdulería</button>
             <button type="button" class="filter-chip${s.sector==='almacen'?' active':''}" data-manualsector="almacen">Almacén</button>
           </div>
@@ -2334,6 +2523,112 @@ if('serviceWorker' in navigator){
     manualFormOpen = !manualFormOpen;
     if(manualFormOpen && !manualFormState) manualFormState = blankManualState();
     renderManualForm();
+  });
+
+  // ---------- Dictado por voz ----------
+  const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognition = null;
+  let dictating = false;
+
+  function updateDictationUI(){
+    const btn = document.getElementById('dictateBtn');
+    btn.textContent = dictating ? '⏹️ Detener' : '🎤 Dictar receta';
+    btn.classList.toggle('recording', dictating);
+  }
+
+  if(!SpeechRecognitionAPI){
+    document.getElementById('dictationNote').innerHTML = `<p class="dictation-unsupported">Este navegador no soporta dictado por voz. En iPhone funciona si abrís la app desde Safari (no desde el ícono instalado); en Android andá con Chrome. Mientras tanto, escribí o pegá la receta en el cuadro.</p>`;
+  } else {
+    document.getElementById('dictateBtn').addEventListener('click', ()=>{
+      if(dictating){
+        recognition && recognition.stop();
+        return;
+      }
+      recognition = new SpeechRecognitionAPI();
+      recognition.lang = 'es-AR';
+      recognition.continuous = true;
+      recognition.interimResults = true;
+
+      const textarea = document.getElementById('dictationText');
+      let finalText = textarea.value ? textarea.value + ' ' : '';
+
+      recognition.onresult = (event) => {
+        let interim = '';
+        for(let i = event.resultIndex; i < event.results.length; i++){
+          const t = event.results[i][0].transcript;
+          if(event.results[i].isFinal) finalText += t + ' ';
+          else interim += t;
+        }
+        textarea.value = finalText + interim;
+      };
+      recognition.onerror = () => {
+        document.getElementById('dictationNote').innerHTML = `<p class="dictation-unsupported">Hubo un problema con el micrófono (¿le diste permiso al navegador?). Podés seguir escribiendo a mano.</p>`;
+      };
+      recognition.onend = () => {
+        dictating = false;
+        updateDictationUI();
+      };
+      try{
+        recognition.start();
+        dictating = true;
+        updateDictationUI();
+        document.getElementById('dictationNote').innerHTML = '';
+      }catch(err){
+        document.getElementById('dictationNote').innerHTML = `<p class="dictation-unsupported">No se pudo iniciar el micrófono. Probá de nuevo o escribí a mano.</p>`;
+      }
+    });
+  }
+
+  function parseDictatedRecipe(text){
+    const norm = text.toLowerCase();
+    const ingIdx = norm.search(/ingredientes?[:\s]/);
+    const stepsIdx = norm.search(/preparaci[oó]n[:\s]|pasos?[:\s]/);
+
+    let namePart = text, ingPart = '', stepsPart = '';
+
+    if(ingIdx !== -1){
+      namePart = text.slice(0, ingIdx).trim();
+      if(stepsIdx !== -1 && stepsIdx > ingIdx){
+        ingPart = text.slice(ingIdx, stepsIdx).replace(/^.*?ingredientes?[:\s]*/i,'').trim();
+        stepsPart = text.slice(stepsIdx).replace(/^.*?(preparaci[oó]n|pasos?)[:\s]*/i,'').trim();
+      } else {
+        ingPart = text.slice(ingIdx).replace(/^.*?ingredientes?[:\s]*/i,'').trim();
+      }
+    } else if(stepsIdx !== -1){
+      namePart = text.slice(0, stepsIdx).trim();
+      stepsPart = text.slice(stepsIdx).replace(/^.*?(preparaci[oó]n|pasos?)[:\s]*/i,'').trim();
+    }
+
+    const ingredientLines = ingPart
+      ? ingPart.split(/,| y (?=\d|un |una |unos |unas |medio |media )/i).map(s=>s.trim()).filter(Boolean)
+      : [];
+
+    const stepLines = stepsPart
+      ? stepsPart.split(/\.\s+|\.\s*$/).map(s=>s.trim()).filter(Boolean)
+      : [];
+
+    return { name: namePart.replace(/[.,]+$/,'').trim(), ingredientLines, stepLines };
+  }
+
+  document.getElementById('useDictationBtn').addEventListener('click', ()=>{
+    const text = document.getElementById('dictationText').value.trim();
+    if(!text){
+      document.getElementById('dictationNote').innerHTML = `<p class="dictation-unsupported">Todavía no hay nada dictado o escrito para usar.</p>`;
+      return;
+    }
+    if(dictating && recognition) recognition.stop();
+
+    const parsed = parseDictatedRecipe(text);
+    manualFormOpen = true;
+    manualFormState = blankManualState();
+    manualFormState.nameVal = parsed.name;
+    manualFormState.ingredients = parsed.ingredientLines.length
+      ? parsePastedIngredients(parsed.ingredientLines.join('\n'))
+      : [{n:'',a:'',u:'unidad'}];
+    manualFormState.stepsText = parsed.stepLines.join('\n');
+    renderManualForm();
+    document.getElementById('dictationNote').innerHTML = `<p class="added-confirm">✓ Formulario completado abajo — revisalo antes de guardar, el dictado no siempre entiende todo perfecto.</p>`;
+    document.getElementById('manualFormWrap').scrollIntoView({behavior:'smooth', block:'start'});
   });
 
   function updateFilterChipsUI(){
