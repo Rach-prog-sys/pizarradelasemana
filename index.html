@@ -1325,9 +1325,11 @@ if('serviceWorker' in navigator){
 
   async function saveCustomDishes(){
     try{
-      await storage.set(CUSTOM_KEY, JSON.stringify({mains:customMains, sides:customSides}));
+      const result = await storage.set(CUSTOM_KEY, JSON.stringify({mains:customMains, sides:customSides}));
+      return !!result;
     }catch(err){
       console.error('No se pudo guardar la receta', err);
+      return false;
     }
   }
 
@@ -2205,14 +2207,14 @@ if('serviceWorker' in navigator){
     renderManualForm();
   }
 
-  function deleteCustomDish(id){
+  async function deleteCustomDish(id){
     const kind = customKind(id);
     if(!kind) return;
     if(!confirm('¿Borrar esta receta de tus recetas? No se puede deshacer.')) return;
     if(kind==='main') customMains = customMains.filter(m=>m.id!==id);
     else customSides = customSides.filter(s=>s.id!==id);
     reindexCustom();
-    saveCustomDishes();
+    const saved = await saveCustomDishes();
     // clean up any weekly references to the deleted dish
     let touched = false;
     DAYS.forEach(day=>{
@@ -2232,6 +2234,9 @@ if('serviceWorker' in navigator){
     if(touched) saveState();
     renderDays();
     renderSearchResults();
+    if(!saved){
+      alert('La borré de la pantalla pero no pude confirmar que se guardó el cambio en el Google Sheet (¿hay internet?). Puede que reaparezca si la app se recarga — probá borrarla de nuevo cuando tengas señal.');
+    }
   }
 
   function render(){
@@ -2520,7 +2525,7 @@ if('serviceWorker' in navigator){
     document.getElementById('submitManualRecipe').addEventListener('click', submitManualRecipe);
   }
 
-  function submitManualRecipe(){
+  async function submitManualRecipe(){
     readManualFormFromDOM();
     const s = manualFormState;
     const name = (s.nameVal||'').trim();
@@ -2534,31 +2539,42 @@ if('serviceWorker' in navigator){
     if(cleanIngredients.length===0){ errBox.innerHTML = `<p class="form-error">Agregá al menos un ingrediente con nombre.</p>`; return; }
     if(steps.length===0){ errBox.innerHTML = `<p class="form-error">Agregá al menos un paso de preparación.</p>`; return; }
 
-    const isEditing = !!s.editingId;
-    const id = isEditing ? s.editingId : ('c' + Date.now());
+    const isEditingOriginal = !!s.editingId;
+    // si ya se había intentado guardar esta receta antes (reintento tras un fallo), usar el mismo id
+    // para no duplicarla
+    const id = s.draftId || s.editingId || ('c' + Date.now());
+    s.draftId = id;
     const base = { id, name, sector: s.sector, ingredients: cleanIngredients, steps };
 
-    if(isEditing){
-      // remove old copy from either list (tipo may have changed), then re-add
-      customMains = customMains.filter(m=>m.id!==id);
-      customSides = customSides.filter(sd=>sd.id!==id);
-    }
+    customMains = customMains.filter(m=>m.id!==id);
+    customSides = customSides.filter(sd=>sd.id!==id);
     if(s.tipo==='main'){
       customMains.push({...base, effort: s.effort});
     } else {
       customSides.push(base);
     }
     reindexCustom();
-    saveCustomDishes();
+
+    const submitBtn = document.getElementById('submitManualRecipe');
+    if(submitBtn){ submitBtn.disabled = true; submitBtn.textContent = 'Guardando…'; }
+    errBox.innerHTML = '';
+
+    const saved = await saveCustomDishes();
+
     renderDays();
     renderSearchResults();
 
-    manualFormOpen = false;
-    manualFormState = null;
-    renderManualForm();
-    const wrap = document.getElementById('manualFormWrap');
-    const verb = isEditing ? 'actualizada' : 'agregada a tus recetas';
-    wrap.innerHTML = `<p class="added-confirm">✓ "${name}" ${verb}. Ya la podés elegir en cualquier día.</p>`;
+    if(saved){
+      manualFormOpen = false;
+      manualFormState = null;
+      renderManualForm();
+      const wrap = document.getElementById('manualFormWrap');
+      const verb = isEditingOriginal ? 'actualizada' : 'agregada a tus recetas';
+      wrap.innerHTML = `<p class="added-confirm">✓ "${name}" ${verb} y guardada. Ya la podés elegir en cualquier día.</p>`;
+    } else {
+      errBox.innerHTML = `<p class="form-error">⚠️ No pude confirmar que se guardó en el Google Sheet (¿hay internet?). Tocá "Guardar" de nuevo antes de cerrar la app — si no, se puede perder.</p>`;
+      if(submitBtn){ submitBtn.disabled = false; submitBtn.textContent = isEditingOriginal ? 'Guardar cambios' : 'Guardar receta'; }
+    }
   }
 
   // el formulario manual ahora vive siempre visible en su propio modal "Agregar receta"
