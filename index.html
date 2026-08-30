@@ -49,42 +49,24 @@
       radial-gradient(ellipse at 15% 20%, rgba(255,255,255,0.035), transparent 55%),
       linear-gradient(180deg, var(--pizarra), var(--pizarra-2));
     color:var(--chalk);
-    padding:36px 20px 28px;
+    padding:14px 16px 12px;
     position:relative;
-    border-bottom:6px solid var(--mostaza);
+    border-bottom:3px solid var(--mostaza);
   }
   .pizarra-inner{
     max-width:920px;
     margin:0 auto;
   }
-  .eyebrow{
-    font-size:12px;
-    letter-spacing:.14em;
-    text-transform:uppercase;
-    color:var(--mostaza);
-    font-weight:600;
-    margin:0 0 6px;
-  }
   h1.title{
     font-family:'Kalam',cursive;
     font-weight:700;
-    font-size:clamp(34px,6vw,52px);
-    margin:0 0 8px;
-    line-height:1.05;
-    transform:rotate(-0.6deg);
-  }
-  .subtitle{
-    font-family:'Fraunces',serif;
-    font-weight:500;
-    font-size:16px;
-    color:var(--chalk);
-    opacity:.82;
-    max-width:60ch;
-    margin:0 0 20px;
+    font-size:20px;
+    margin:0 0 10px;
+    line-height:1.1;
   }
   .header-actions{
     display:flex;
-    gap:10px;
+    gap:8px;
     flex-wrap:wrap;
     align-items:center;
   }
@@ -96,11 +78,11 @@
   .btn{
     display:inline-flex;
     align-items:center;
-    gap:8px;
-    padding:11px 18px;
+    gap:6px;
+    padding:9px 14px;
     border-radius:999px;
     font-weight:600;
-    font-size:14px;
+    font-size:13px;
     transition:transform .12s ease, box-shadow .12s ease;
   }
   .btn:active{transform:scale(0.97);}
@@ -306,12 +288,12 @@
   .servings-control{
     display:inline-flex;
     align-items:center;
-    gap:8px;
+    gap:6px;
     background:rgba(243,237,216,0.1);
     border:1px solid rgba(243,237,216,0.35);
     border-radius:999px;
-    padding:6px 8px 6px 14px;
-    margin-left:2px;
+    padding:5px 6px 5px 12px;
+    margin-left:0;
   }
   .servings-label{
     font-size:12px;
@@ -977,22 +959,18 @@
 
 <header class="pizarra">
   <div class="pizarra-inner">
-    <p class="eyebrow">Planificador semanal</p>
-    <h1 class="title">La pizarra de la semana</h1>
-    <p class="subtitle">Almuerzos y cenas balanceados, con guarniciones que podés cambiar o combinar como quieras. Sin postre — eso lo resolvés vos.</p>
+    <h1 class="title">🍲 La pizarra de la semana</h1>
     <div class="header-actions">
       <button class="btn btn-primary" id="openShop">🛒 Lista de compras <span class="count-badge" id="shopCount">0</span></button>
       <button class="btn btn-search" id="openSearch">🔍 Buscar recetas</button>
       <button class="btn btn-pantry" id="openPantry">🥘 ¿Qué puedo cocinar?</button>
-      <button class="btn btn-ghost" id="resetWeek">Reiniciar semana</button>
-    </div>
-    <div class="header-actions" style="margin-top:10px;">
       <div class="servings-control">
-        <span class="servings-label">Porciones por defecto</span>
+        <span class="servings-label">Porciones</span>
         <button class="servings-btn" id="servingsDown" aria-label="Menos porciones">−</button>
         <span class="servings-value" id="servingsValue">4</span>
         <button class="servings-btn" id="servingsUp" aria-label="Más porciones">+</button>
       </div>
+      <button class="btn btn-ghost" id="resetWeek">Reiniciar semana</button>
     </div>
   </div>
 </header>
