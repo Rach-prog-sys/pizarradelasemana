@@ -1,8 +1,11 @@
-// Service worker mínimo: cachea el shell de la app para que abra rápido
-// y no falle si por un instante no hay señal. Los datos (menú, recetas)
-// siempre se piden en vivo al Google Sheet, nunca se guardan acá.
+// Service worker: prioriza siempre traer la versión más nueva de internet.
+// El caché queda solo como respaldo para cuando no hay señal — así no hace
+// falta acordarse de "subir la versión del caché" cada vez que se actualiza
+// la app (eso fue justo lo que causó que index.html se quedara viejo antes).
+// Los datos (menú, recetas) siempre se piden en vivo al Google Sheet, nunca
+// se guardan acá.
 
-const CACHE_NAME = 'pizarra-semana-v2';
+const CACHE_NAME = 'pizarra-semana-v3';
 const SHELL_FILES = ['./index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -27,8 +30,14 @@ self.addEventListener('fetch', (event) => {
   if (url.includes('script.google.com')) return;
 
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      return cached || fetch(event.request);
-    })
+    fetch(event.request)
+      .then((networkResponse) => {
+        // si hay internet, usamos siempre lo que venga de la red (fresco),
+        // y de paso guardamos una copia por si en algún momento no hay señal
+        const copy = networkResponse.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        return networkResponse;
+      })
+      .catch(() => caches.match(event.request)) // sin señal: usamos lo último que quedó guardado
   );
 });

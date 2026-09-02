@@ -258,37 +258,6 @@
     font-weight:700;
   }
 
-  /* ---------- Filter bar ---------- */
-  .filter-bar{
-    max-width:920px;
-    margin:-18px auto 0;
-    padding:0 20px;
-  }
-  .filter-panel{
-    background:var(--paper-card);
-    border:1px solid var(--paper-edge);
-    border-radius:var(--radius);
-    padding:14px 16px;
-    display:flex;
-    flex-wrap:wrap;
-    gap:14px;
-    align-items:center;
-    box-shadow:0 1px 0 rgba(43,42,31,0.04);
-  }
-  .filter-group{
-    display:flex;
-    align-items:center;
-    gap:6px;
-    flex-wrap:wrap;
-  }
-  .filter-group-label{
-    font-size:11px;
-    font-weight:700;
-    text-transform:uppercase;
-    letter-spacing:.06em;
-    color:var(--ink-soft);
-    margin-right:2px;
-  }
   .filter-chip{
     font-size:12.5px;
     font-weight:600;
@@ -301,25 +270,9 @@
   .filter-chip.active{
     color:#fff;
     border-color:transparent;
+    background:var(--ink-soft);
   }
-  .filter-chip.active[data-sector="carniceria"]{background:var(--tomate);}
-  .filter-chip.active[data-sector="pescaderia"]{background:var(--pescado);}
-  .filter-chip.active[data-sector="verduleria"]{background:var(--verde);}
-  .filter-chip.active[data-sector="almacen"]{background:var(--mostaza-dark);}
-  .filter-chip.active[data-sector="all"]{background:var(--ink-soft);}
-  .filter-chip.active[data-effort="1"]{background:var(--verde);}
-  .filter-chip.active[data-effort="2"]{background:var(--mostaza-dark);}
-  .filter-chip.active[data-effort="all"]{background:var(--ink-soft);}
   #favOnlyChip.active{background:var(--mostaza);color:var(--pizarra-2);}
-  .filter-clear{
-    margin-left:auto;
-    font-size:12.5px;
-    font-weight:600;
-    color:var(--tomate);
-    background:transparent;
-    padding:4px 2px;
-  }
-  .chip.hidden-by-filter{display:none;}
 
   .servings-control{
     display:inline-flex;
@@ -1012,26 +965,6 @@
   </div>
 </header>
 
-<div class="filter-bar">
-  <div class="filter-panel">
-    <div class="filter-group">
-      <span class="filter-group-label">Parada</span>
-      <button class="filter-chip active" data-filter="sector" data-sector="all">Todas</button>
-      <button class="filter-chip" data-filter="sector" data-sector="carniceria">Carnicería</button>
-      <button class="filter-chip" data-filter="sector" data-sector="pescaderia">Pescadería</button>
-      <button class="filter-chip" data-filter="sector" data-sector="verduleria">Verdulería</button>
-      <button class="filter-chip" data-filter="sector" data-sector="almacen">Almacén</button>
-    </div>
-    <div class="filter-group">
-      <span class="filter-group-label">Nivel</span>
-      <button class="filter-chip active" data-filter="effort" data-effort="all">Todos</button>
-      <button class="filter-chip" data-filter="effort" data-effort="1">① rápido</button>
-      <button class="filter-chip" data-filter="effort" data-effort="2">② estándar</button>
-    </div>
-    <button class="filter-clear" id="clearFilters">Limpiar filtros</button>
-  </div>
-</div>
-
 <main>
   <div class="days-grid" id="daysGrid"></div>
 </main>
@@ -1132,7 +1065,7 @@
 <script>
 // ⚠️ PASO OBLIGATORIO: pegá acá la URL de tu Google Apps Script publicado como Web App.
 // La instrucción de cómo conseguirla está en INSTRUCCIONES.md
-const API_URL = 'https://script.google.com/macros/s/AKfycbyGYfzYqMb27ZqhGKkUeQrpcWYm40fertP3yuyEPIW8bTJkZ9g6Q8n33ptwYoOr75mp8w/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbzrXD-LF4kYRKrbuj_BOMgS5R7j3pjh7jAevmXlxbs3SQ9kK0XTx173odruMkNIJSgk/exec';
 
 // Cliente de guardado: habla con el Google Sheet a través de Apps Script,
 // imitando la misma forma (get/set) que usaba window.storage.
@@ -1517,7 +1450,7 @@ if('serviceWorker' in navigator){
     }).join('');
     const customGroup = customOpts ? `<optgroup label="🌐 Mis recetas">${customOpts}</optgroup>` : '';
 
-    const placeholder = `<option value=""${selectedId?'':' selected'} disabled>Elegí un plato…</option>`;
+    const placeholder = `<option value=""${selectedId?'':' selected'}>— Vaciar / elegí un plato…</option>`;
     return placeholder + (groups || customGroup ? groups + customGroup : `<option value="" disabled>No hay platos con este filtro</option>`);
   }
 
@@ -2604,16 +2537,21 @@ if('serviceWorker' in navigator){
       recognition.interimResults = true;
 
       const textarea = document.getElementById('dictationText');
-      let finalText = textarea.value ? textarea.value + ' ' : '';
+      // lo que ya había en el cuadro antes de apretar el micrófono (para no borrarlo)
+      const baseText = textarea.value.trim() ? textarea.value.trim() + ' ' : '';
 
       recognition.onresult = (event) => {
+        // se recalcula todo desde el resultado 0 cada vez (no se va sumando con +=):
+        // en varios celus (sobre todo Android) el reconocimiento se reinicia solo por
+        // dentro cada tanto y repite resultados ya dichos — sumar con += los duplicaba.
+        let finalText = '';
         let interim = '';
-        for(let i = event.resultIndex; i < event.results.length; i++){
+        for(let i = 0; i < event.results.length; i++){
           const t = event.results[i][0].transcript;
           if(event.results[i].isFinal) finalText += t + ' ';
           else interim += t;
         }
-        textarea.value = finalText + interim;
+        textarea.value = baseText + finalText + interim;
       };
       recognition.onerror = () => {
         document.getElementById('dictationNote').innerHTML = `<p class="dictation-unsupported">Hubo un problema con el micrófono (¿le diste permiso al navegador?). Podés seguir escribiendo a mano.</p>`;
@@ -2738,34 +2676,9 @@ if('serviceWorker' in navigator){
     }
   });
 
-  function updateFilterChipsUI(){
-    document.querySelectorAll('.filter-chip[data-filter="sector"]').forEach(btn=>{
-      btn.classList.toggle('active', btn.dataset.sector===filters.sector);
-    });
-    document.querySelectorAll('.filter-chip[data-filter="effort"]').forEach(btn=>{
-      btn.classList.toggle('active', btn.dataset.effort===filters.effort);
-    });
-  }
-
-  document.querySelectorAll('.filter-chip[data-filter="sector"]').forEach(btn=>{
-    btn.addEventListener('click', ()=>{
-      filters.sector = btn.dataset.sector;
-      updateFilterChipsUI();
-      renderDays();
-    });
-  });
-  document.querySelectorAll('.filter-chip[data-filter="effort"]').forEach(btn=>{
-    btn.addEventListener('click', ()=>{
-      filters.effort = btn.dataset.effort;
-      updateFilterChipsUI();
-      renderDays();
-    });
-  });
-  document.getElementById('clearFilters').addEventListener('click', ()=>{
-    filters = { sector:'all', effort:'all' };
-    updateFilterChipsUI();
-    renderDays();
-  });
+  // la barra "Parada / Nivel" de arriba se sacó: su único efecto era acortar
+  // las opciones de los desplegables sin ningún cambio visible en pantalla,
+  // lo cual confundía. El filtro por parada que sí se ve sigue en "Buscar recetas".
 
   document.getElementById('resetWeek').addEventListener('click', ()=>{
     if(confirm('¿Reiniciar toda la semana? Se van a borrar los platos y guarniciones elegidos.')){
